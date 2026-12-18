@@ -1,0 +1,3238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JalDrishti | Bengaluru Community Water Quality Surveillance & MIS Portal</title>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- Chart.js for Historical Trends -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --navy: #0e2a47;
+      --teal: #028090;
+      --mint: #00a896;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --safe: #10b981;
+      --mod: #f59e0b;
+      --danger: #ef4444;
+      --kiosk: #3b82f6;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font); }
+    body { background-color: var(--bg); color: var(--text-main); line-height: 1.5; padding-bottom: 50px; }
+    
+    /* Top Bar */
+    header { background: linear-gradient(135deg, var(--navy) 0%, #173f66 100%); color: #ffffff; border-bottom: 3px solid var(--teal); }
+    .header-inner { max-width: 1250px; margin: 0 auto; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .brand-title { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; display: flex; align-items: center; gap: 8px; }
+    .brand-subtitle { font-size: 0.82rem; color: #94a3b8; font-weight: 400; }
+    .header-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    
+    /* Language Selector */
+    .lang-select-box { display: flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.12); padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); }
+    .lang-select-box select { background: transparent; color: #fff; border: none; font-size: 0.8rem; font-weight: 600; cursor: pointer; outline: none; }
+    .lang-select-box select option { background: var(--navy); color: #fff; }
+    
+    /* Admin Pill Toggle */
+    .admin-pill-btn { background: #f59e0b; color: #000; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: 0.2s; }
+    .admin-pill-btn:hover { background: #d97706; color: #fff; }
+
+    /* Nav with Sleek Visible Horizontal Sliding Bar */
+    .nav-bar { background: #0b223a; border-bottom: 1px solid rgba(255,255,255,0.1); position: sticky; top: 0; z-index: 999; }
+    .nav-inner { max-width: 1250px; margin: 0 auto; display: flex; overflow-x: auto; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    .nav-inner::-webkit-scrollbar { height: 6px; }
+    .nav-inner::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 4px; }
+    .nav-inner::-webkit-scrollbar-thumb { background: #028090; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.1); }
+    .nav-inner::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+    .nav-btn { background: none; border: none; outline: none; padding: 12px 16px; color: #cbd5e1; font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: 0.2s; white-space: nowrap; border-bottom: 3px solid transparent; flex-shrink: 0; }
+    .nav-btn:hover { color: #ffffff; background: rgba(255,255,255,0.05); }
+    .nav-btn.active { color: #ffffff; border-bottom-color: var(--teal); background: rgba(2,128,144,0.15); }
+    
+    /* Main Layout */
+    .container { max-width: 1250px; margin: 22px auto; padding: 0 16px; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.2s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .card { background: var(--card-bg); border-radius: 10px; border: 1px solid var(--border); padding: 22px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--border); padding-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+    .card-head h2 { font-size: 1.15rem; color: var(--navy); font-weight: 700; }
+    
+    /* Advisory Alert Banner */
+    .advisory-banner { background: #fef2f2; border: 1px solid #fecaca; border-left: 5px solid var(--danger); padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .advisory-text { font-size: 0.86rem; color: #991b1b; }
+    .advisory-text strong { font-weight: 700; }
+    .sim-btn { background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 0.76rem; font-weight: 700; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+    .sim-btn:hover { background: #fecaca; }
+
+    /* Summary Stat Cards */
+    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .metric-box { background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; padding: 16px; display: flex; justify-content: space-between; align-items: center; position: relative; overflow: hidden; }
+    .metric-box::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .metric-box.safe::before { background: var(--safe); }
+    .metric-box.mod::before { background: var(--mod); }
+    .metric-box.danger::before { background: var(--danger); }
+    .metric-box.kiosks::before { background: var(--kiosk); }
+    .metric-val { font-size: 1.8rem; font-weight: 800; color: var(--navy); line-height: 1.1; }
+    .metric-lbl { font-size: 0.78rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; margin-bottom: 4px; }
+    
+    /* Map Controls */
+    .map-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn { border: 1px solid var(--border); background: #f1f5f9; color: var(--text-muted); padding: 5px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .filter-btn.active, .filter-btn:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
+    #map { height: 460px; width: 100%; border-radius: 8px; border: 1px solid var(--border); z-index: 1; }
+    
+    /* Community Upvote Button */
+    .upvote-btn { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 6px; padding: 5px 10px; font-size: 0.76rem; font-weight: 700; color: var(--navy); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; margin-top: 6px; }
+    .upvote-btn:hover { background: #e0f2fe; border-color: #38bdf8; color: #0369a1; }
+    .upvote-badge { background: #fee2e2; color: #991b1b; padding: 2px 7px; border-radius: 12px; font-size: 0.75rem; font-weight: 800; }
+
+    /* Directory Helpline Grid */
+    .helpline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; margin-top: 14px; }
+    .helpline-card { border: 1px solid var(--border); border-radius: 8px; padding: 18px; background: #fff; border-left: 4px solid var(--teal); box-shadow: 0 1px 3px rgba(0,0,0,0.02); }
+    .helpline-card h3 { font-size: 1rem; color: var(--navy); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
+    .helpline-card .phone-num { font-size: 1.15rem; font-weight: 800; color: #028090; margin: 8px 0; display: block; text-decoration: none; }
+    .helpline-card .phone-num:hover { text-decoration: underline; }
+    .helpline-card p { font-size: 0.82rem; color: var(--text-muted); }
+
+    /* Remediation Box */
+    .remedy-box { background: #fefce8; border: 1px solid #fef08a; border-radius: 8px; padding: 14px; margin-top: 16px; font-size: 0.85rem; color: #713f12; }
+    .remedy-box strong { color: #854d0e; }
+
+    /* Toggle Mode Switcher */
+    .mode-switch-box { display: flex; background: #e2e8f0; border-radius: 8px; padding: 4px; margin-bottom: 18px; gap: 4px; }
+    .mode-btn { flex: 1; padding: 8px 14px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; background: transparent; color: var(--text-muted); transition: 0.2s; text-align: center; }
+    .mode-btn.active { background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    /* Forms & Inputs */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 680px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.84rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; background: #fff; color: var(--text-main); }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px rgba(2,128,144,0.1); }
+    
+    .location-bar { display: flex; gap: 8px; align-items: center; }
+    .gps-btn { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; padding: 9px 14px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; }
+    .gps-btn:hover { background: #bae6fd; }
+
+    /* Photo Upload */
+    .photo-upload-area { border: 2px dashed var(--border); border-radius: 8px; padding: 14px; text-align: center; background: #fafbfc; cursor: pointer; transition: 0.2s; }
+    .photo-upload-area:hover { border-color: var(--teal); background: #f0fdfa; }
+    .photo-preview-wrap { display: flex; align-items: center; gap: 12px; margin-top: 10px; display: none; }
+    .photo-preview-thumb { width: 70px; height: 70px; border-radius: 6px; object-fit: cover; border: 1px solid var(--border); }
+    .photo-preview-info { font-size: 0.82rem; color: #475569; text-align: left; }
+
+    /* Sensory Checklist */
+    .sensory-options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    @media (max-width: 600px) { .sensory-options { grid-template-columns: 1fr; } }
+    .check-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: #fafbfc; cursor: pointer; display: flex; align-items: flex-start; gap: 10px; transition: 0.2s; }
+    .check-card:hover { border-color: var(--teal); background: #f0fdfa; }
+    .check-card input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--teal); cursor: pointer; }
+    .check-card-content strong { display: block; font-size: 0.88rem; color: var(--navy); margin-bottom: 2px; }
+    .check-card-content p { font-size: 0.78rem; color: var(--text-muted); }
+
+    .btn { background: var(--teal); color: #fff; border: none; padding: 11px 20px; border-radius: 6px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn:hover { background: #026674; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+    .btn-outline:hover { background: #f1f5f9; }
+    
+    /* WQI Meter */
+    .wqi-container { display: flex; gap: 24px; align-items: center; padding: 20px; background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 8px; margin-top: 18px; flex-wrap: wrap; }
+    .wqi-score { font-size: 2.8rem; font-weight: 900; color: var(--teal); min-width: 90px; text-align: center; }
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.76rem; font-weight: 700; display: inline-block; }
+    .badge-safe { background: #d1fae5; color: #065f46; }
+    .badge-mod { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-kiosk { background: #dbeafe; color: #1e40af; }
+    
+    /* Stepper */
+    .tracker-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-top: 16px; }
+    .stepper { display: flex; justify-content: space-between; position: relative; margin-top: 14px; }
+    .stepper::before { content: ""; position: absolute; top: 14px; left: 10%; right: 10%; height: 2px; background: #cbd5e1; z-index: 0; }
+    .step-item { position: relative; z-index: 1; text-align: center; flex: 1; }
+    .step-circle { width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; color: #64748b; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; margin-bottom: 6px; }
+    .step-item.active .step-circle { background: var(--teal); color: #fff; }
+    .step-item.completed .step-circle { background: var(--safe); color: #fff; }
+    .step-title { font-size: 0.78rem; font-weight: 600; color: #334155; }
+
+    /* Tables */
+    .table-resp { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th { background: #f8fafc; color: var(--text-muted); font-weight: 600; text-align: left; padding: 12px 14px; border-bottom: 2px solid var(--border); font-size: 0.8rem; text-transform: uppercase; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    tr:hover { background-color: #f8fafc; }
+
+    /* DIY Guide */
+    .diy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 14px; }
+    .diy-card { border: 1px solid var(--border); border-radius: 8px; padding: 18px; background: #fff; border-top: 3px solid var(--teal); box-shadow: 0 1px 3px rgba(0,0,0,0.03); }
+    .diy-card h3 { font-size: 1rem; color: var(--navy); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+    .diy-card p { font-size: 0.84rem; color: #475569; margin-bottom: 10px; }
+    .diy-steps { font-size: 0.82rem; color: #334155; padding-left: 18px; line-height: 1.6; }
+
+    /* Kiosks Grid */
+    .kiosk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 14px; }
+    .kiosk-card { border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; background: #f8fafc; border-left: 4px solid var(--kiosk); }
+    .kiosk-card h3 { font-size: 0.98rem; color: var(--navy); margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .kiosk-detail { font-size: 0.82rem; color: #475569; margin-bottom: 4px; }
+
+    /* Login Overlay Screen - Midnight Slate & Sky Glass */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      background-color: #0b1623;
+      background-image:
+        radial-gradient(circle at 18% 25%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 75%, rgba(2, 132, 199, 0.1) 0%, transparent 50%),
+        linear-gradient(180deg, #0d1b2a 0%, #09131e 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 2000;
+      overflow-y: auto;
+    }
+    .login-top-bar {
+      width: 100%;
+      padding: 16px 32px;
+      background: rgba(15, 29, 46, 0.78);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .login-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .login-brand-text h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: -0.3px;
+    }
+    .login-brand-text h2 span {
+      color: #38bdf8;
+    }
+    .login-brand-text p {
+      font-size: 0.74rem;
+      color: #94a3b8;
+    }
+    .login-top-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .login-pill-live {
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .login-pill-sdg {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .login-center-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px;
+    }
+    .login-role-tabs {
+      display: flex;
+      background: rgba(15, 29, 46, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 30px;
+      padding: 4px;
+      margin-bottom: 20px;
+      gap: 4px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .login-role-btn {
+      flex: 1;
+      padding: 8px 14px;
+      border: none;
+      border-radius: 24px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: transparent;
+      color: #cbd5e1;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .login-role-btn:hover {
+      color: #ffffff;
+    }
+    .login-role-btn.active {
+      background: #38bdf8;
+      color: #082f49;
+      box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);
+    }
+    .login-card {
+      background: rgba(23, 37, 56, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 16px;
+      max-width: 430px;
+      width: 100%;
+      padding: 32px 30px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+    }
+    .login-back-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #38bdf8;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 16px;
+      transition: 0.2s;
+    }
+    .login-back-btn:hover {
+      background: rgba(56, 189, 248, 0.24);
+      color: #ffffff;
+    }
+    .login-card-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .login-card-head h1 {
+      font-size: 1.38rem;
+      color: #f8fafc;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+    .login-card-head p {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 3px;
+    }
+    .login-card .form-group label {
+      color: #e2e8f0;
+      font-size: 0.82rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .login-card .form-group input {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 11px 13px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+    .login-card .form-group input::placeholder {
+      color: #64748b;
+    }
+    .login-card .form-group input:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    .login-submit-btn {
+      width: 100%;
+      background: #38bdf8;
+      color: #082f49;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.2s;
+      margin-top: 6px;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
+    }
+    .login-submit-btn:hover {
+      background: #7dd3fc;
+    }
+    .login-bottom-link {
+      text-align: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+    .login-bottom-link a {
+      color: #38bdf8;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .login-bottom-link a:hover {
+      text-decoration: underline;
+    }
+    .login-footer-bar {
+      text-align: center;
+      padding: 14px 16px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      background: rgba(11, 22, 35, 0.85);
+    }
+    .login-hint-box { background: #f0fdfa; border: 1px solid #ccfbf1; border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: #115e59; margin-top: 14px; line-height: 1.5; }
+    .login-error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fca5a5; font-size: 0.8rem; padding: 8px 10px; border-radius: 6px; margin-bottom: 12px; display: none; font-weight: 600; }
+    .logout-btn { background: rgba(239, 68, 68, 0.18); color: #fecaca; border: 1px solid rgba(239, 68, 68, 0.4); padding: 6px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; cursor: pointer; transition: 0.2s; }
+    .logout-btn:hover { background: #ef4444; color: #fff; }
+
+    /* Settings Dropdown & Profile */
+    .settings-wrap { position: relative; display: inline-block; }
+    .settings-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+    .settings-btn:hover { background: rgba(255, 255, 255, 0.24); }
+    .settings-menu {
+      display: none;
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-width: 220px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
+      z-index: 1200;
+      overflow: hidden;
+    }
+    .settings-menu.open { display: block; animation: fadeIn 0.15s ease-out; }
+    .settings-menu-header {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .settings-menu-header strong {
+      display: block;
+      color: var(--navy);
+      font-size: 0.86rem;
+      margin-top: 1px;
+    }
+    .settings-item {
+      width: 100%;
+      background: none;
+      border: none;
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.15s;
+    }
+    .settings-item:hover { background: #f1f5f9; color: var(--teal); }
+    .settings-item.danger { color: #dc2626; border-top: 1px solid var(--border); }
+    .settings-item.danger:hover { background: #fef2f2; }
+    .profile-info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .profile-field-lbl { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+    .profile-field-val { font-size: 0.92rem; color: var(--navy); font-weight: 700; margin-top: 2px; }
+
+    .switch-user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .switch-user-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: left;
+      width: 100%;
+    }
+    .switch-user-card:hover {
+      border-color: var(--teal);
+      background: #f0fdfa;
+    }
+    .switch-user-card.active-account {
+      border-color: var(--safe);
+      background: #ecfdf5;
+      cursor: default;
+    }
+    .switch-user-meta strong {
+      display: block;
+      font-size: 0.92rem;
+      color: var(--navy);
+    }
+    .switch-user-meta span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .auth-toolbar {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+    .auth-toolbar.active { display: flex; }
+    .auth-filter-select {
+      padding: 5px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: #fff;
+      color: var(--navy);
+      cursor: pointer;
+    }
+    .auth-remark {
+      display: block;
+      font-size: 0.74rem;
+      color: #475569;
+      margin-top: 3px;
+    }
+
+    .logs-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .logs-search-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #fff;
+      color: var(--text-main);
+    }
+    .logs-search-input:focus {
+      border-color: var(--teal);
+      outline: none;
+    }
+    .mine-filter-btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--navy);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .mine-filter-btn.active {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal);
+    }
+    .mine-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .bis-live-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.8rem;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+    .audit-stamp {
+      display: block;
+      font-size: 0.7rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .copy-id-btn {
+      margin-left: 5px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--navy);
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .copy-id-btn:hover {
+      background: #e0f2fe;
+      border-color: #38bdf8;
+    }
+
+    /* Modal */
+    .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-content { background: #fff; border-radius: 12px; max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 16px; }
+    .modal-header h2 { font-size: 1.25rem; color: var(--navy); }
+    .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #64748b; }
+
+    footer { text-align: center; font-size: 0.84rem; color: var(--text-muted); margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+<!-- PORTAL LOGIN SCREEN -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-top-bar">
+    <div class="login-brand">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+      <div class="login-brand-text">
+        <h2><span>JalDrishti</span> Portal</h2>
+        <p>Bengaluru East Community Water Quality Surveillance & Public Health Network</p>
+      </div>
+    </div>
+    <div class="login-top-badges">
+      <div class="login-pill-live">
+        <span style="width:7px; height:7px; background:#10b981; border-radius:50%; display:inline-block;"></span>
+        Telemetry Live
+      </div>
+      <div class="login-pill-sdg">SDG 6</div>
+    </div>
+  </div>
+
+  <div class="login-center-wrap">
+
+
+    <div class="login-card">
+      <button type="button" class="login-back-btn" id="loginBackBtn" onclick="selectLoginRole('citizen')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back to Login
+      </button>
+      <div class="login-card-head">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <div>
+          <h1 id="loginCardTitle">Sign In to Portal</h1>
+          <p id="loginCardSubtitle">Access community water quality reports & GIS insights</p>
+        </div>
+      </div>
+
+      <div class="login-error" id="loginErrorMsg">Invalid credentials. Please try again.</div>
+
+      <!-- FORM 1: EXISTING CITIZEN / AUTHORITY LOGIN -->
+      <form id="existingLoginForm" onsubmit="handlePortalLogin(event)">
+        <div class="form-group">
+          <label id="loginIdLabel">📞 Phone Number</label>
+          <input type="tel" id="loginUserId" placeholder="Enter 10-digit Phone Number" required>
+        </div>
+        <div class="form-group">
+          <label>🔒 Password</label>
+          <input type="password" id="loginPassword" placeholder="Enter Password" required>
+        </div>
+        <button type="submit" class="login-submit-btn">Login to Portal</button>
+        <div class="login-bottom-link" id="switchToSignUpHint">
+          New user? <a href="#" onclick="selectLoginRole('register'); return false;">Create an account</a>
+        </div>
+      </form>
+
+      <!-- FORM 2: NEW CITIZEN SIGN UP -->
+      <form id="newUserSignUpForm" onsubmit="handleCitizenSignUp(event)" style="display:none;">
+        <div class="form-group">
+          <label>👤 Full Name</label>
+          <input type="text" id="regName" placeholder="Enter your full name" required>
+        </div>
+        <div class="form-group">
+          <label>📞 Phone Number (10 digits)</label>
+          <input type="tel" id="regPhone" pattern="[0-9]{10}" maxlength="10" placeholder="e.g. 9876543210" required>
+        </div>
+        <div class="form-group">
+          <label>🔒 Create Password</label>
+          <input type="password" id="regPassword" placeholder="Create a password" required>
+        </div>
+        <button type="submit" class="login-submit-btn">Create Account & Enter</button>
+        <div class="login-bottom-link">
+          Already have an account? <a href="#" onclick="selectLoginRole('citizen'); return false;">Sign in</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="login-footer-bar">
+    JalDrishti Portal • Bengaluru East Zone (Mahadevapura Division • Wards 84 & 85) • Open Municipal Water Surveillance Network • BIS 10500:2012 Compliant
+  </div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <div class="brand-title">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+        <span data-i18n="portal_title">JalDrishti Portal</span>
+      </div>
+      <div class="brand-subtitle" data-i18n="portal_subtitle">Community Water Quality Surveillance & Public Health Information Network • Bengaluru East</div>
+    </div>
+    <div class="header-right">
+      <div class="lang-select-box">
+        <span style="font-size:0.85rem;">🌐</span>
+        <select id="langSelect" onchange="changeLanguage(this.value)">
+          <option value="en" selected>English</option>
+          <option value="kn">ಕನ್ನಡ (Kannada)</option>
+          <option value="hi">हिंदी (Hindi)</option>
+        </select>
+      </div>
+      <button class="admin-pill-btn" onclick="toggleAdminMode()" id="adminToggleBtn">
+        🛡️ <span id="adminBtnText">Authority Mode: Off</span>
+      </button>
+      <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 6px; padding: 6px 12px; font-size: 0.78rem; color: #a7f3d0; display: flex; align-items: center; gap: 6px;">
+        <span style="width: 8px; height: 8px; background: #10b981; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px #10b981;"></span>
+        <span>Telemetry Live</span>
+      </div>
+      <span id="loggedUserBadge" style="background:rgba(255,255,255,0.14); color:#e2e8f0; border:1px solid rgba(255,255,255,0.25); padding:5px 10px; border-radius:6px; font-size:0.76rem; font-weight:600;">👤 Citizen</span>
+      <div class="settings-wrap" id="settingsWrap">
+        <button type="button" class="settings-btn" onclick="toggleSettingsMenu(event)" title="Account & Settings">
+          ⚙️ Settings ▾
+        </button>
+        <div class="settings-menu" id="settingsDropdownMenu">
+          <div class="settings-menu-header">
+            Signed in as
+            <strong id="settingsMenuUserName">Citizen</strong>
+          </div>
+          <button type="button" class="settings-item" onclick="openProfileDetailsModal()">
+            👤 Profile Details
+          </button>
+          <button type="button" class="settings-item" onclick="switchUserAccount()">
+            🔄 Switch User
+          </button>
+          <button type="button" class="settings-item" onclick="openQuickGuideModal()">
+            📖 Quick Portal Guide
+          </button>
+          <button type="button" class="settings-item" onclick="openBisLegendModal()">
+            🧪 BIS 10500:2012 Quick Legend
+          </button>
+          <button type="button" class="settings-item" onclick="openAboutPortalModal()">
+            ℹ️ About JalDrishti
+          </button>
+          <button type="button" class="settings-item danger" onclick="logoutPortal()">
+            🚪 Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="nav-bar">
+  <div class="nav-inner">
+    <button class="nav-btn active" onclick="switchTab(event, 'dashboard')" data-i18n="nav_map">Map & Hotspots</button>
+    <button class="nav-btn" onclick="switchTab(event, 'report')" data-i18n="nav_report">Report Contamination</button>
+    <button class="nav-btn" onclick="switchTab(event, 'tracker')" data-i18n="nav_tracker">Complaint Tracker</button>
+    <button class="nav-btn" onclick="switchTab(event, 'directory')" data-i18n="nav_helpline">Helpline Directory</button>
+    <button class="nav-btn" onclick="switchTab(event, 'analytics')" data-i18n="nav_trends">Trends & Analytics</button>
+    <button class="nav-btn" onclick="switchTab(event, 'kiosks')" data-i18n="nav_kiosks">Safe Water ATMs</button>
+    <button class="nav-btn" onclick="switchTab(event, 'diyguide')" data-i18n="nav_diy">At-Home DIY Tests</button>
+    <button class="nav-btn" onclick="switchTab(event, 'calculator')" data-i18n="nav_wqi">WQI & BIS Standards</button>
+    <button class="nav-btn" onclick="switchTab(event, 'logs')" data-i18n="nav_logs">Public Audit Logs</button>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- EMERGENCY HEALTH ADVISORY BANNER -->
+  <div class="advisory-banner" id="advisoryBanner">
+    <div class="advisory-text">
+      <strong>⚠️ Public Health Outbreak Warning:</strong> Microbial turbidity spike detected near <em>Thubarahalli Lake Inflow (Ward 85)</em>. Automated broadcast dispatched to 1,200 residents: <strong>Boil water for 10 mins before consumption.</strong>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="sim-btn" style="background:#e0f2fe; border-color:#bae6fd; color:#0369a1;" onclick="openRwaReportModal()">📄 RWA Report Card</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: DASHBOARD & MAP -->
+  <div id="dashboard" class="tab-content active">
+    <div class="grid-metrics">
+      <div class="metric-box safe">
+        <div>
+          <div class="metric-lbl" data-i18n="stat_safe">Tested Safe Zones</div>
+          <div class="metric-val" id="count-safe">4</div>
+        </div>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--safe)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+      </div>
+      <div class="metric-box mod">
+        <div>
+          <div class="metric-lbl" data-i18n="stat_mod">Under Vigilance</div>
+          <div class="metric-val" id="count-mod">2</div>
+        </div>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--mod)" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+      </div>
+      <div class="metric-box danger">
+        <div>
+          <div class="metric-lbl" data-i18n="stat_hazard">Severe Hazards</div>
+          <div class="metric-val" id="count-danger">1</div>
+        </div>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+      </div>
+      <div class="metric-box kiosks">
+        <div>
+          <div class="metric-lbl" data-i18n="stat_kiosks">RO Water ATMs</div>
+          <div class="metric-val" id="count-kiosks">4</div>
+        </div>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--kiosk)" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="map_heading">Bengaluru East Community Water Quality GIS Map</h2>
+        <div class="map-controls">
+          <button class="filter-btn active" id="mapFilterAllBtn" onclick="filterMap('all', event)" data-i18n="filter_all">All (11)</button>
+          <button class="filter-btn" onclick="filterMap('Safe', event)" data-i18n="filter_safe">Safe Only</button>
+          <button class="filter-btn" onclick="filterMap('Moderate', event)" data-i18n="filter_mod">Moderate</button>
+          <button class="filter-btn" onclick="filterMap('Critical', event)" data-i18n="filter_hazard">Hazard Only</button>
+          <button class="filter-btn" onclick="filterMap('Kiosk', event)" data-i18n="filter_kiosk">💧 Safe Water ATMs</button>
+          <button class="filter-btn" onclick="simulateIotStream()" style="background:#e0e7ff; color:#3730a3; border-color:#c7d2fe;">📡 Live IoT Stream</button>
+        </div>
+      </div>
+      <div id="map"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:14px; align-items:center; background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:9px 14px; margin-top:10px; font-size:0.78rem; color:var(--text-main);">
+        <span style="font-weight:700; color:var(--navy);">Map Pin Legend:</span>
+        <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#10b981; display:inline-block;"></span> Safe Zone</span>
+        <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f59e0b; display:inline-block;"></span> Moderate Vigilance</span>
+        <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#ef4444; display:inline-block;"></span> Critical Hazard</span>
+        <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3b82f6; display:inline-block;"></span> Safe RO Water ATM</span>
+      </div>
+      <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; display: flex; justify-content: space-between; flex-wrap: wrap;">
+        <span>Locations: Kundalahalli • AECS Layout • CMRIT Campus • Whitefield • Marathahalli</span>
+        <span>Map layer: Esri World Street Map (Public GIS Server)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: REPORT CONTAMINATION -->
+  <div id="report" class="tab-content">
+    <div class="card" style="max-width: 760px; margin: 0 auto;">
+      <div class="card-head">
+        <h2 data-i18n="report_title">Submit Water Issue Report</h2>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="mode-switch-box">
+        <button type="button" class="mode-btn active" id="btn-mode-sensory" onclick="setReportMode('sensory')" data-i18n="btn_mode_easy">
+          👃 Easy Mode (No Instruments Needed)
+        </button>
+        <button type="button" class="mode-btn" id="btn-mode-metrics" onclick="setReportMode('metrics')" data-i18n="btn_mode_metric">
+          🧪 Instrument Mode (TDS / pH Readings)
+        </button>
+      </div>
+
+      <form id="waterForm" onsubmit="submitReport(event)">
+        
+        <div class="form-group">
+          <label data-i18n="lbl_location">Specific Ward / Community Location</label>
+          <input type="text" id="areaInput" placeholder="e.g. AECS Layout, D-Block Borewell Point" required>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="lbl_gps">Coordinates (Latitude & Longitude)</label>
+          <div class="location-bar">
+            <input type="number" step="0.0001" id="latInput" value="12.9675" placeholder="Latitude" required style="margin-bottom:0;">
+            <input type="number" step="0.0001" id="lngInput" value="77.7135" placeholder="Longitude" required style="margin-bottom:0;">
+            <button type="button" class="gps-btn" onclick="autoDetectLocation()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="3 11 22 2 13 21 11 13 3 11"></polygon></svg>
+              <span data-i18n="btn_gps">Auto GPS</span>
+            </button>
+          </div>
+          <span id="gps-status" style="font-size:0.75rem; color:var(--teal); margin-top:3px; display:block;"></span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label data-i18n="lbl_source">Water Supply Source</label>
+            <select id="sourceInput">
+              <option value="BWSSB / Municipal Cauvery Supply">BWSSB / Municipal Cauvery Supply</option>
+              <option value="Apartment Borewell Water">Apartment Borewell Water</option>
+              <option value="Private Water Tanker">Private Water Tanker</option>
+              <option value="Public RO Drinking Water Kiosk">Public RO Drinking Water Kiosk</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label data-i18n="lbl_obs">General Status Assessment</label>
+            <select id="issueInput">
+              <option value="Clear & Normal Taste (Routine Inspection)">Clear & Normal Taste (Routine Inspection)</option>
+              <option value="Turbid / Muddy Brown Water">Turbid / Muddy Brown Water</option>
+              <option value="Strong Chemical / Foul Odor">Strong Chemical / Foul Odor</option>
+              <option value="White Scaling / Chalky Hard Residue">White Scaling / Chalky Hard Residue</option>
+              <option value="Sewage Pipeline Infiltration Suspected">Sewage Pipeline Infiltration Suspected</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Sensory Checklist Section -->
+        <div id="sensory-section">
+          <label style="font-size:0.84rem; font-weight:600; color:#334155; margin-bottom:8px; display:block;" data-i18n="lbl_sensory">
+            Household Sensory Observations (Select all that apply):
+          </label>
+          <div class="sensory-options">
+            <label class="check-card">
+              <input type="checkbox" id="chk-soap">
+              <div class="check-card-content">
+                <strong data-i18n="chk_soap_title">Soap Doesn't Foam</strong>
+                <p data-i18n="chk_soap_desc">Curd-like scum forms instead of rich lather (indicates Hardness > 350 mg/L).</p>
+              </div>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" id="chk-scaling">
+              <div class="check-card-content">
+                <strong data-i18n="chk_crust_title">White Tap Crust</strong>
+                <p data-i18n="chk_crust_desc">Chalky deposits on taps, vessels, or geysers (indicates high TDS minerals).</p>
+              </div>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" id="chk-yellow">
+              <div class="check-card-content">
+                <strong data-i18n="chk_cloud_title">Discolored / Cloudy Water</strong>
+                <p data-i18n="chk_cloud_desc">Milky, yellow, or rust tint in a clear glass (indicates high Turbidity).</p>
+              </div>
+            </label>
+            <label class="check-card">
+              <input type="checkbox" id="chk-sulfur">
+              <div class="check-card-content">
+                <strong data-i18n="chk_odor_title">Rotten Egg / Sewage Odor</strong>
+                <p data-i18n="chk_odor_desc">Foul sulfur smell from drains or taps (indicates bacterial contamination).</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Numeric Field Section -->
+        <div id="metrics-section" style="display:none;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Measured TDS (ppm)</label>
+              <input type="number" id="tdsInput" placeholder="e.g. 320" value="320">
+            </div>
+            <div class="form-group">
+              <label>Measured pH Level</label>
+              <input type="number" step="0.1" id="phInput" placeholder="e.g. 7.2" value="7.2">
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo Upload Feature -->
+        <div class="form-group">
+          <label data-i18n="lbl_photo">Attach Photo Proof (Water clarity, filter cartridge, or tap leak)</label>
+          <div class="photo-upload-area" onclick="document.getElementById('photoInput').click()">
+            <input type="file" id="photoInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" style="margin-bottom:4px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+            <div style="font-size:0.86rem; font-weight:600; color:var(--navy);" data-i18n="photo_prompt">Click to snap photo or upload image proof</div>
+            <div style="font-size:0.75rem; color:var(--text-muted);">Supports PNG, JPG, JPEG (Embedded directly into live map marker)</div>
+          </div>
+          <div class="photo-preview-wrap" id="photoPreviewWrap">
+            <img id="photoThumb" class="photo-preview-thumb" src="" alt="Proof Preview">
+            <div class="photo-preview-info">
+              <strong id="photoFileName">water_sample.jpg</strong>
+              <div style="color:var(--safe); font-size:0.75rem;">✓ Image attached for verification</div>
+            </div>
+            <button type="button" class="btn btn-outline" style="padding:5px 10px; font-size:0.75rem; margin-left:auto;" onclick="clearUploadedPhoto(event)">✕ Remove</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label data-i18n="lbl_notes">Additional Notes / Severity Details</label>
+          <textarea id="notesInput" rows="2" placeholder="Describe symptoms or number of affected residents..."></textarea>
+        </div>
+
+        <button type="submit" class="btn" data-i18n="btn_submit_report">Broadcast Report to GIS Map</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- TAB 3: COMPLAINT STATUS TRACKER -->
+  <div id="tracker" class="tab-content">
+    <div class="card" style="max-width: 760px; margin: 0 auto;">
+      <div class="card-head">
+        <h2>7-Step Municipal Resolution & Grievance Tracker</h2>
+      </div>
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
+        Track live municipal action, pipeline inspection, and BWSSB field-sample verification for any incident ticket.
+      </p>
+
+      <div style="display:flex; gap:10px; margin-bottom:16px;">
+        <input type="text" id="ticketSearchInput" placeholder="Enter Incident ID (e.g. WQR-204, WQR-202)" value="WQR-204" style="flex:1; margin-bottom:0; padding:10px; border:1px solid var(--border); border-radius:6px;">
+        <button class="btn" onclick="trackTicket()">Search Ticket</button>
+      </div>
+
+      <div class="tracker-box" id="trackerResultBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <span style="font-size:1.1rem; font-weight:800; color:var(--navy);" id="track-id">Incident: WQR-204</span>
+            <span class="badge badge-danger" id="track-badge" style="margin-left:8px;">Critical Hazard</span>
+          </div>
+          <div style="font-size:0.8rem; color:#64748b;" id="track-loc">Thubarahalli Lake Inflow</div>
+        </div>
+
+        <!-- Stepper -->
+        <div class="stepper" id="stepperContainer">
+          <div class="step-item completed">
+            <div class="step-circle">1</div>
+            <div class="step-title">Reported</div>
+          </div>
+          <div class="step-item completed">
+            <div class="step-circle">2</div>
+            <div class="step-title">GIS Logged</div>
+          </div>
+          <div class="step-item active">
+            <div class="step-circle">3</div>
+            <div class="step-title">Under Review</div>
+          </div>
+          <div class="step-item">
+            <div class="step-circle">4</div>
+            <div class="step-title">Lab Audit</div>
+          </div>
+          <div class="step-item">
+            <div class="step-circle">5</div>
+            <div class="step-title">Pipeline Fixed</div>
+          </div>
+        </div>
+
+        <div style="margin-top:20px; font-size:0.85rem; background:#fff; padding:12px; border-radius:6px; border:1px solid #e2e8f0;" id="track-details">
+          <strong>Authority Update:</strong> BWSSB East Sanitary Wing dispatched inspection van. Sewage cross-flow shut off valve initiated. Chlorine booster dosage deployed.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: MUNICIPAL ESCALATION HELPLINE DIRECTORY -->
+  <div id="directory" class="tab-content">
+    <div class="card">
+      <div class="card-head">
+        <h2>Municipal Escalation & Emergency Water Directory</h2>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted);">
+        Verified local contact directories for immediate emergency intervention across Bengaluru East (Mahadevapura Zone, Ward 85 AECS Layout, Kundalahalli).
+      </p>
+
+      <div class="helpline-grid">
+        <div class="helpline-card">
+          <h3>
+            <span>BWSSB 24/7 Helpline</span>
+            <span class="badge badge-safe">State Utility</span>
+          </h3>
+          <p>For municipal Cauvery pipeline burst, sewage mixing, or contaminated drinking water supply complaints.</p>
+          <a href="tel:1916" class="phone-num">📞 1916 / 080-22238888</a>
+          <p><strong>Escalation:</strong> Ask for Assistant Executive Engineer (AEE) - East Sub-Division.</p>
+        </div>
+
+        <div class="helpline-card">
+          <h3>
+            <span>BBMP East Control Room</span>
+            <span class="badge badge-mod">Zonal Authority</span>
+          </h3>
+          <p>Mahadevapura Zone Disaster Management & Public Health Inspection Wing.</p>
+          <a href="tel:08028512300" class="phone-num">📞 080-28512300 / 01</a>
+          <p><strong>Ward Jurisdiction:</strong> Ward 85 (Doddanekkundi / AECS) & Ward 84 (Hagadur).</p>
+        </div>
+
+        <div class="helpline-card">
+          <h3>
+            <span>KSPCB Pollution Board</span>
+            <span class="badge badge-danger">Environmental</span>
+          </h3>
+          <p>Karnataka State Pollution Control Board — for industrial chemical discharge & lake inflow hazards.</p>
+          <a href="tel:08025589112" class="phone-num">📞 080-25589112</a>
+          <p><strong>Action:</strong> Dispatches rapid regional lab sampling van.</p>
+        </div>
+
+        <div class="helpline-card">
+          <h3>
+            <span>CMRIT Environmental Lab</span>
+            <span class="badge badge-kiosk">Testing Hub</span>
+          </h3>
+          <p>Certified community testing center for residential borewell & tanker quality verification.</p>
+          <a href="tel:08028524466" class="phone-num">📞 080-28524466 (Ext 124)</a>
+          <p><strong>Location:</strong> Department of Civil & Environmental Eng., CMRIT Campus.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: HISTORICAL TRENDS & ANALYTICS -->
+  <div id="analytics" class="tab-content">
+    <div class="card">
+      <div class="card-head">
+        <h2>Water Quality Trends & Temporal Degradation Analytics</h2>
+        <div style="font-size:0.82rem; color:var(--text-muted);">East Bengaluru 6-Month Parametric Progression</div>
+      </div>
+      <div style="height:360px; max-width:1000px; margin:0 auto;">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin-top:14px; text-align:center;">
+        Evaluates seasonal TDS fluctuations and pH deviations across Kundalahalli, AECS Layout, and CMRIT Campus monitoring stations.
+      </p>
+    </div>
+  </div>
+
+  <!-- TAB 6: NEAREST SAFE WATER ATMS / KIOSKS FINDER -->
+  <div id="kiosks" class="tab-content">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="kiosks_heading">Safe Water ATMs & Pure RO Dispensers (Kundalahalli & AECS Layout)</h2>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-top:2px;">
+            Verified municipal (BWSSB / BBMP) and community RO purified drinking water kiosks providing safe water at ₹5 / 20 Litres.
+          </p>
+        </div>
+        <button class="btn btn-outline" onclick="locateNearestKiosk()" data-i18n="btn_nearest_kiosk">
+          📍 Find Nearest Kiosk To Me
+        </button>
+      </div>
+
+      <div class="kiosk-grid" id="kiosksGrid">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 7: AT-HOME DIY WATER TESTS GUIDE -->
+  <div id="diyguide" class="tab-content">
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="diy_heading">Household Water Testing Without Expensive Instruments</h2>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted);">
+        Every citizen can test drinking and tap water at home using everyday household items and sensory checks.
+      </p>
+
+      <div class="diy-grid">
+        <div class="diy-card">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+            1. The Liquid Soap Test (Hardness)
+          </h3>
+          <p>Determines whether borewell or tap water has excessive calcium/magnesium scaling.</p>
+          <ol class="diy-steps">
+            <li>Fill a clear clean bottle 1/3 full with tap water.</li>
+            <li>Add 10 drops of liquid dish soap or shampoo.</li>
+            <li>Shake vigorously for 10-15 seconds.</li>
+            <li><strong>Safe:</strong> Thick fluffy foam with clear water below.</li>
+            <li><strong>Hard:</strong> Very little foam, milky scum, and cloudy water.</li>
+          </ol>
+        </div>
+
+        <div class="diy-card">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            2. White Paper Test (Turbidity & Rust)
+          </h3>
+          <p>Checks for suspended particulate matter, pipe rust, and micro-sediments.</p>
+          <ol class="diy-steps">
+            <li>Pour water into a completely clear, smooth glass.</li>
+            <li>Hold it directly against a blank white paper under light.</li>
+            <li>Look from both the top and side of the glass.</li>
+            <li><strong>Safe:</strong> Perfectly colorless and transparent.</li>
+            <li><strong>Warning:</strong> Yellowish tint (pipe rust) or milky haze (silt).</li>
+          </ol>
+        </div>
+
+        <div class="diy-card">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            3. Evaporation Test (TDS & Minerals)
+          </h3>
+          <p>Estimates high total dissolved solids and dissolved salt levels.</p>
+          <ol class="diy-steps">
+            <li>Boil 1 cup of tap water in a clean metal ladle or pan until dry.</li>
+            <li>Alternatively, let 3-4 drops dry on a clean mirror.</li>
+            <li>Inspect the bottom after total drying.</li>
+            <li><strong>Safe (&lt;300 ppm):</strong> Minimal faint residue or none.</li>
+            <li><strong>High TDS (&gt;600 ppm):</strong> Heavy chalky white crust.</li>
+          </ol>
+        </div>
+
+        <div class="diy-card">
+          <h3>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            4. Odor Diagnostic Matrix
+          </h3>
+          <p>Identifies dangerous chemical or sewage infiltration by smell.</p>
+          <ul class="diy-steps" style="list-style-type: disc;">
+            <li><strong>Rotten Egg / Sewage:</strong> Hydrogen sulfide from sewage pipe mixing. Do not drink.</li>
+            <li><strong>Bleach / Chlorine:</strong> Excessive municipal chlorination. Let sit for 30 mins.</li>
+            <li><strong>Earthy / Musty:</strong> Algal growth inside your building overhead tank. Clean tank.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 8: WQI CALCULATOR & BIS STANDARDS -->
+  <div id="calculator" class="tab-content">
+    <div class="card" style="max-width: 820px; margin: 0 auto 22px auto;">
+      <div class="card-head">
+        <h2 data-i18n="wqi_heading">Standard Water Quality Index (WQI) Diagnostic Tool</h2>
+      </div>
+      <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 20px;">
+        Weighted arithmetic calculation based on Indian Standard <strong>IS 10500:2012</strong>.
+      </p>
+
+      <div class="form-group">
+        <label>pH Level: <span id="lbl-ph" style="font-weight:700; color:var(--teal)">7.3</span></label>
+        <input type="range" min="4" max="11" step="0.1" value="7.3" oninput="runWqiCalc()" id="range-ph">
+      </div>
+      <div class="form-group">
+        <label>Total Dissolved Solids (TDS): <span id="lbl-tds" style="font-weight:700; color:var(--teal)">280 ppm</span></label>
+        <input type="range" min="50" max="2200" step="10" value="280" oninput="runWqiCalc()" id="range-tds">
+      </div>
+      <div class="form-group">
+        <label>Turbidity: <span id="lbl-turb" style="font-weight:700; color:var(--teal)">0.8 NTU</span></label>
+        <input type="range" min="0" max="15" step="0.1" value="0.8" oninput="runWqiCalc()" id="range-turb">
+      </div>
+      <div class="form-group">
+        <label>Total Hardness: <span id="lbl-hard" style="font-weight:700; color:var(--teal)">160 mg/L</span></label>
+        <input type="range" min="30" max="900" step="10" value="160" oninput="runWqiCalc()" id="range-hard">
+      </div>
+
+      <div class="wqi-container">
+        <div class="wqi-score" id="wqi-score-num">87</div>
+        <div style="flex:1;">
+          <div style="margin-bottom: 6px;">
+            <span class="badge badge-safe" id="wqi-score-badge">Good Quality (Potable)</span>
+          </div>
+          <p id="wqi-explanation" style="font-size: 0.86rem; color: #334155;">
+            Water satisfies safe consumption limits. Safe for domestic usage and drinking with basic micro-filtration.
+          </p>
+        </div>
+      </div>
+
+      <!-- Dynamic Home Remediation Advisor -->
+      <div class="remedy-box" id="remedyBox">
+        <strong>💡 Household Remediation Recommendation:</strong>
+        <span id="remedyText">Water complies with safety norms. Basic sediment filtration is sufficient for drinking.</span>
+      </div>
+    </div>
+
+    <!-- Official BIS 10500:2012 Reference Specifications Table -->
+    <div class="card" style="max-width: 820px; margin: 0 auto;">
+      <div class="card-head">
+        <h2 data-i18n="standards_heading">Indian Drinking Water Specifications (BIS 10500:2012)</h2>
+      </div>
+      <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 14px;">
+        Regulatory benchmarks prescribed by the Bureau of Indian Standards for municipal and domestic potability.
+      </p>
+      <div class="table-resp">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Acceptable Limit</th>
+              <th>Permissible Limit (No Alternate)</th>
+              <th>Health & Physiological Impact</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>pH Value</strong></td>
+              <td>6.5 – 8.5</td>
+              <td>No relaxation</td>
+              <td>Sub-6.5 induces heavy metal leaching and corrosive piping; high pH causes bitter taste.</td>
+            </tr>
+            <tr>
+              <td><strong>Total Dissolved Solids (TDS)</strong></td>
+              <td>500 mg/L (ppm)</td>
+              <td>2000 mg/L</td>
+              <td>High values cause kidney stress and gastrointestinal irritation.</td>
+            </tr>
+            <tr>
+              <td><strong>Turbidity</strong></td>
+              <td>1.0 NTU</td>
+              <td>5.0 NTU</td>
+              <td>Suspended solids shelter pathogens and block chlorine disinfection.</td>
+            </tr>
+            <tr>
+              <td><strong>Total Hardness (as CaCO3)</strong></td>
+              <td>200 mg/L</td>
+              <td>600 mg/L</td>
+              <td>Precipitates severe scale in piping, boilers, and causes hair/skin irritation.</td>
+            </tr>
+            <tr>
+              <td><strong>Chlorine (Residual Free)</strong></td>
+              <td>0.2 mg/L</td>
+              <td>1.0 mg/L</td>
+              <td>Deficiency risks bacterial resurgence; excessive amounts cause toxic chloramine odor.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 9: PUBLIC AUDIT LOGS -->
+  <div id="logs" class="tab-content">
+    <div class="card">
+      <div class="card-head">
+        <h2 data-i18n="logs_heading">Community Observation & Municipal Resolution Logs</h2>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline" id="authorityAdvisoryBtn" style="display:none;" onclick="openAuthorityAdvisoryModal()">📢 Edit Advisory</button>
+          <button class="btn btn-outline" onclick="openRwaReportModal()">📄 Ward Report Card</button>
+          <button class="btn btn-outline" onclick="downloadCSV()" data-i18n="btn_export_csv">Export CSV Record</button>
+        </div>
+      </div>
+      <div class="logs-toolbar">
+        <input type="text" class="logs-search-input" id="logsSearchInput" placeholder="🔍 Search locality (AECS Layout, Kundalahalli, CMRIT), source, or ID (WQR- / IOT-)..." oninput="renderTable()">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="mine-filter-btn" id="myTicketsFilterBtn" onclick="toggleMyTicketsFilter()">📌 My Reported Tickets</button>
+          <button type="button" class="btn btn-outline" id="authorityResetDemoBtn" style="display:none; padding:7px 12px; font-size:0.78rem;" onclick="resetDemoDataset()">↺ Reset Demo Data</button>
+        </div>
+      </div>
+      <div class="auth-toolbar" id="authorityLogsToolbar">
+        <div><strong>🛡️ Authority Triage:</strong> Filter &amp; prioritize active water quality tickets <span id="authActiveCountBadge" class="badge badge-mod" style="margin-left:6px;">0 Active</span></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <select class="auth-filter-select" id="authStatusFilter" onchange="renderTable()">
+            <option value="all">All Statuses</option>
+            <option value="Critical">Critical Hazards Only</option>
+            <option value="Moderate">Moderate Vigilance Only</option>
+            <option value="Safe">Safe / Resolved Only</option>
+          </select>
+          <select class="auth-filter-select" id="authSortSelect" onchange="renderTable()">
+            <option value="default">Order: Latest First</option>
+            <option value="upvotes_desc">Sort: Most Affected Citizens</option>
+            <option value="tds_desc">Sort: Highest TDS (ppm)</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-resp">
+        <table>
+          <thead>
+            <tr>
+              <th>Incident ID</th>
+              <th>Locality</th>
+              <th>Source</th>
+              <th>Observation</th>
+              <th>Photo</th>
+              <th>TDS / pH</th>
+              <th>Status</th>
+              <th>Affected Citizens</th>
+              <th>Lifecycle Stage</th>
+              <th id="adminActionCol" style="display:none;">Authority Action</th>
+              <th>Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL: RWA COMMUNITY WATER QUALITY REPORT CARD -->
+<div class="modal-overlay" id="rwaModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>🏛️ RWA Community Water Quality Report Card</h2>
+      <button class="modal-close" onclick="closeRwaReportModal()">&times;</button>
+    </div>
+    <div style="font-size:0.85rem; color:#64748b; margin-bottom:14px;">
+      Published by Bengaluru East Community Water Quality Surveillance Network • Mahadevapura Division
+    </div>
+    <div style="border: 1px solid var(--border); border-radius:8px; padding:16px; background:#f8fafc; margin-bottom:16px;">
+      <h3 style="color:var(--navy); font-size:1.05rem; margin-bottom:6px;">Ward 85 - Doddanekkundi & Kundalahalli Sector Summary</h3>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:10px;">
+        <div style="background:#fff; padding:10px; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+          <div style="font-size:0.75rem; color:#64748b;">Avg Tap TDS</div>
+          <div style="font-size:1.4rem; font-weight:800; color:var(--teal);" id="rwa-avg-tds">482 ppm</div>
+        </div>
+        <div style="background:#fff; padding:10px; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+          <div style="font-size:0.75rem; color:#64748b;">Community Potability</div>
+          <div style="font-size:1.4rem; font-weight:800; color:var(--safe);" id="rwa-potable-pct">71%</div>
+        </div>
+        <div style="background:#fff; padding:10px; border-radius:6px; border:1px solid #e2e8f0; text-align:center;">
+          <div style="font-size:0.75rem; color:#64748b;">Active Hazards</div>
+          <div style="font-size:1.4rem; font-weight:800; color:var(--danger);" id="rwa-active-hazards">1</div>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:0.84rem; color:#334155; margin-bottom:12px;">
+      <strong>Society Advisory:</strong> Municipal Cauvery supply in AECS Layout is safe for routine usage. Deep borewells in Kundalahalli exceed 600 ppm TDS and require ion-exchange softening to protect geysers and skin health.
+    </p>
+    <div style="display:flex; justify-content:flex-end; gap:10px;">
+      <button class="btn btn-outline" onclick="closeRwaReportModal()">Close</button>
+      <button class="btn" onclick="window.print()">🖨️ Print / Save Notice PDF</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AUTHORITY MODE ID & PASSWORD VERIFICATION -->
+<div class="modal-overlay" id="authorityAuthModal">
+  <div class="modal-content" style="max-width: 420px;">
+    <div class="modal-header">
+      <h2>🛡️ Authority Engineer Verification</h2>
+      <button class="modal-close" onclick="closeAuthorityModal()">&times;</button>
+    </div>
+    <p style="font-size:0.84rem; color:#475569; margin-bottom:14px;">
+      Enter authorized municipal / BWSSB engineer credentials to unlock complaint lifecycle controls.
+    </p>
+    <div class="login-error" id="authModalError">Invalid Authority ID or Password.</div>
+    <form onsubmit="verifyAuthorityCredentials(event)">
+      <div class="form-group">
+        <label>Authority Engineer ID</label>
+        <input type="text" id="authModalId" placeholder="Enter Authority Engineer ID" required>
+      </div>
+      <div class="form-group">
+        <label>Security Password</label>
+        <input type="password" id="authModalPass" placeholder="Enter Password" required>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="closeAuthorityModal()">Cancel</button>
+        <button type="submit" class="btn">Verify & Enable</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: CITIZEN PROFILE DETAILS -->
+<div class="modal-overlay" id="profileDetailsModal">
+  <div class="modal-content" style="max-width: 460px;">
+    <div class="modal-header">
+      <h2>👤 Profile Details</h2>
+      <button class="modal-close" onclick="closeProfileDetailsModal()">&times;</button>
+    </div>
+
+    <div class="profile-info-grid">
+      <div>
+        <div class="profile-field-lbl">Full Name</div>
+        <div class="profile-field-val" id="profViewName">—</div>
+      </div>
+      <div>
+        <div class="profile-field-lbl">Phone Number</div>
+        <div class="profile-field-val" id="profViewPhone">—</div>
+      </div>
+      <div>
+        <div class="profile-field-lbl">Account Role</div>
+        <div class="profile-field-val" id="profViewRole">Community Citizen</div>
+      </div>
+      <div>
+        <div class="profile-field-lbl">Jurisdiction</div>
+        <div class="profile-field-val">Bengaluru East (Ward 85)</div>
+      </div>
+    </div>
+
+    <form onsubmit="saveProfileUpdates(event)">
+      <div class="form-group">
+        <label>Update Display Name</label>
+        <input type="text" id="profEditName" placeholder="Enter your name" required>
+      </div>
+      <div class="form-group">
+        <label>Change Password (Optional)</label>
+        <input type="password" id="profEditPass" placeholder="Leave blank to keep current password">
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-outline" onclick="closeProfileDetailsModal(); switchUserAccount();">🔄 Switch User</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline" onclick="closeProfileDetailsModal()">Close</button>
+          <button type="submit" class="btn">Save Changes</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: INSTANT SWITCH USER ACCOUNT -->
+<div class="modal-overlay" id="switchUserModal">
+  <div class="modal-content" style="max-width: 440px;">
+    <div class="modal-header">
+      <h2>🔄 Switch User Account</h2>
+      <button class="modal-close" onclick="closeSwitchUserModal()">&times;</button>
+    </div>
+    <p style="font-size:0.84rem; color:#475569; margin-bottom:14px;">
+      Select any registered citizen profile below to switch instantly without re-entering credentials.
+    </p>
+
+    <div class="switch-user-list" id="switchUserListContainer">
+      <!-- Populated dynamically -->
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--border); padding-top:14px;">
+      <button type="button" class="btn btn-outline" onclick="openAddNewAccountFromSwitch()">+ Add / Register Account</button>
+      <button type="button" class="btn" onclick="closeSwitchUserModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: QUICK PORTAL GUIDE -->
+<div class="modal-overlay" id="quickGuideModal">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2>📖 Quick Portal Guide</h2>
+      <button class="modal-close" onclick="closeModalById('quickGuideModal')">&times;</button>
+    </div>
+    <ol style="padding-left: 20px; font-size: 0.86rem; color: var(--text-main); line-height: 1.75;">
+      <li><strong>Read Map Pins:</strong> Green = Safe, Amber = Moderate vigilance, Red = Critical hazard, Blue = Safe RO Water ATM.</li>
+      <li><strong>Report Contamination:</strong> Use <em>Easy Mode</em> for everyday observations (odor, scaling, color) or <em>Instrument Mode</em> for TDS and pH values, plus optional photo proof and GPS.</li>
+      <li><strong>Track & Verify:</strong> Search any ticket ID in <em>Complaint Tracker</em> or view full records and CSV exports in <em>Public Audit Logs</em>.</li>
+      <li><strong>Authority Mode:</strong> Authorized engineers can enable <em>Authority Mode</em> in the header with credentials to advance ticket resolution stages.</li>
+    </ol>
+    <div style="display:flex; justify-content:flex-end; margin-top:18px;">
+      <button type="button" class="btn" onclick="closeModalById('quickGuideModal')">Got It</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BIS 10500:2012 QUICK LEGEND -->
+<div class="modal-overlay" id="bisLegendModal">
+  <div class="modal-content" style="max-width: 520px;">
+    <div class="modal-header">
+      <h2>🧪 BIS 10500:2012 Quick Legend</h2>
+      <button class="modal-close" onclick="closeModalById('bisLegendModal')">&times;</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+      Key Indian drinking water benchmarks used for safety classification and WQI scoring:
+    </p>
+    <div class="table-resp">
+      <table>
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Acceptable</th>
+            <th>Permissible Max</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>pH Level</strong></td>
+            <td>6.5 – 8.5</td>
+            <td>No relaxation</td>
+          </tr>
+          <tr>
+            <td><strong>TDS</strong></td>
+            <td>≤ 500 ppm</td>
+            <td>2000 ppm</td>
+          </tr>
+          <tr>
+            <td><strong>Turbidity</strong></td>
+            <td>≤ 1.0 NTU</td>
+            <td>5.0 NTU</td>
+          </tr>
+          <tr>
+            <td><strong>Total Hardness</strong></td>
+            <td>≤ 200 mg/L</td>
+            <td>600 mg/L</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+      <button type="button" class="btn" onclick="closeModalById('bisLegendModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ABOUT JALDRISHTI -->
+<div class="modal-overlay" id="aboutPortalModal">
+  <div class="modal-content" style="max-width: 480px;">
+    <div class="modal-header">
+      <h2>ℹ️ About JalDrishti</h2>
+      <button class="modal-close" onclick="closeModalById('aboutPortalModal')">&times;</button>
+    </div>
+    <p style="font-size:0.86rem; color:var(--text-main); margin-bottom:12px;">
+      <strong>JalDrishti</strong> is a community water quality reporting, awareness, and grievance tracking portal for Bengaluru East (Mahadevapura Zone, Wards 84 &amp; 85), aligned with <strong>UN SDG 6</strong> and <strong>BIS 10500:2012</strong>.
+    </p>
+    <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:0.82rem; color:#334155; line-height:1.65;">
+      <div><strong>Department:</strong> Computer Science &amp; Engineering, CMRIT</div>
+      <div><strong>Team:</strong> Om Prakash Yadav (1CR25CS116), Krish Rana (1CR25CS081), Raj Gupta (1CR25CS137)</div>
+      <div><strong>Faculty Mentor:</strong> Anjali Gupta</div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+      <button type="button" class="btn" onclick="closeModalById('aboutPortalModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AUTHORITY LAB TEST READINGS -->
+<div class="modal-overlay" id="authorityLabModal">
+  <div class="modal-content" style="max-width: 430px;">
+    <div class="modal-header">
+      <h2>🧪 Log Lab Test Readings</h2>
+      <button class="modal-close" onclick="closeModalById('authorityLabModal')">&times;</button>
+    </div>
+    <p style="font-size:0.84rem; color:#475569; margin-bottom:14px;">
+      Enter field-verified readings for <strong id="labModalTicketLabel">Ticket</strong>:
+    </p>
+    <form onsubmit="saveAuthorityLabReadings(event)">
+      <input type="hidden" id="labModalTicketId">
+      <div class="form-group">
+        <label>Verified TDS (ppm)</label>
+        <input type="number" id="labTdsInput" min="1" max="5000" oninput="updateLabBisPreview()" required>
+      </div>
+      <div class="form-group">
+        <label>Verified pH Level</label>
+        <input type="number" step="0.1" id="labPhInput" min="0" max="14" oninput="updateLabBisPreview()" required>
+      </div>
+      <div class="bis-live-box" id="labBisPreviewBox">
+        <strong>BIS 10500:2012 Check:</strong> <span id="labBisPreviewText">Enter TDS and pH to evaluate.</span>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:0.8rem; color:#334155; margin-bottom:10px; cursor:pointer;">
+        <input type="checkbox" id="labApplyBisStatusChk" checked>
+        Apply BIS 10500:2012 classification to ticket status
+      </label>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="closeModalById('authorityLabModal')">Cancel</button>
+        <button type="submit" class="btn">Save Readings</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: AUTHORITY FOLLOW-UP AUDIT -->
+<div class="modal-overlay" id="authorityFollowUpModal">
+  <div class="modal-content" style="max-width: 430px;">
+    <div class="modal-header">
+      <h2>🔁 Flag Follow-Up Lab Audit</h2>
+      <button class="modal-close" onclick="closeModalById('authorityFollowUpModal')">&times;</button>
+    </div>
+    <p style="font-size:0.84rem; color:#475569; margin-bottom:14px;">
+      Schedule a re-test for <strong id="followUpModalTicketLabel">Ticket</strong> before closing out the zone:
+    </p>
+    <form onsubmit="saveAuthorityFollowUp(event)">
+      <input type="hidden" id="followUpModalTicketId">
+      <div class="form-group">
+        <label>Follow-Up Audit Note</label>
+        <input type="text" id="followUpNoteInput" placeholder="e.g. Post-flushing TDS re-check required in Ward 85" required>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="closeModalById('authorityFollowUpModal')">Cancel</button>
+        <button type="submit" class="btn">Schedule Re-Test</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: AUTHORITY DISPATCH & STAGE UPDATE -->
+<div class="modal-overlay" id="authorityDispatchModal">
+  <div class="modal-content" style="max-width: 450px;">
+    <div class="modal-header">
+      <h2>🚓 Dispatch &amp; Stage Control</h2>
+      <button class="modal-close" onclick="closeModalById('authorityDispatchModal')">&times;</button>
+    </div>
+    <p style="font-size:0.84rem; color:#475569; margin-bottom:14px;">
+      Update municipal action stage and engineer field note for <strong id="dispatchModalTicketLabel">Ticket</strong>:
+    </p>
+    <form onsubmit="saveAuthorityDispatch(event)">
+      <input type="hidden" id="dispatchModalTicketId">
+      <div class="form-group">
+        <label>Lifecycle Stage</label>
+        <select id="dispatchStageSelect">
+          <option value="Report Logged">Report Logged</option>
+          <option value="Under Field Review">Under Field Review</option>
+          <option value="Lab Audit Scheduled">Lab Audit Scheduled</option>
+          <option value="Pipeline Fixed / Treated">Pipeline Fixed / Treated</option>
+          <option value="Resolved / Potable">Resolved / Potable</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Engineer Dispatch Note</label>
+        <input type="text" id="dispatchRemarkInput" placeholder="e.g. BWSSB inspection van dispatched to Ward 85" required>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="closeModalById('authorityDispatchModal')">Cancel</button>
+        <button type="submit" class="btn">Update Ticket</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: AUTHORITY ADVISORY BANNER EDITOR -->
+<div class="modal-overlay" id="authorityAdvisoryModal">
+  <div class="modal-content" style="max-width: 480px;">
+    <div class="modal-header">
+      <h2>📢 Update Health Advisory Banner</h2>
+      <button class="modal-close" onclick="closeModalById('authorityAdvisoryModal')">&times;</button>
+    </div>
+    <form onsubmit="saveAuthorityAdvisory(event)">
+      <div class="form-group">
+        <label>Advisory Status</label>
+        <select id="advisoryStatusSelect">
+          <option value="active">Active Warning (Visible)</option>
+          <option value="hidden">Clear / Hide Banner</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Public Health Message</label>
+        <textarea id="advisoryMessageInput" rows="3" required></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" class="btn btn-outline" onclick="closeModalById('authorityAdvisoryModal')">Cancel</button>
+        <button type="submit" class="btn">Publish Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  <div style="max-width: 1200px; margin: 0 auto; padding: 20px 16px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 0.82rem; color: var(--text-muted);">
+    <div>
+      <strong>JalDrishti Community Network</strong> • Open Municipal Environmental Monitoring System
+      <div style="font-size: 0.75rem; margin-top: 3px;">Operated in compliance with Bureau of Indian Standards (BIS 10500:2012) for drinking water safety.</div>
+    </div>
+    <div style="text-align: right; font-size: 0.76rem;">
+      <div>Bengaluru East Zone (Mahadevapura Division • Wards 84 & 85)</div>
+      <div style="color: var(--teal); font-weight: 600;">Dedicated to SDG 6: Clean Water and Sanitation</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  let map;
+  let markerGroup;
+  let currentReportMode = 'sensory';
+  let uploadedPhotoBase64 = null;
+  let activeLang = 'en';
+  let isAdminMode = false;
+  let chartInstance = null;
+
+  // Multilingual Dictionaries
+  const translations = {
+    en: {
+      portal_title: "JalDrishti Portal",
+      portal_subtitle: "Community Water Quality Surveillance & Public Health Information Network • Bengaluru East",
+      nav_map: "Map & Hotspots",
+      nav_report: "Report Contamination",
+      nav_tracker: "Complaint Tracker",
+      nav_helpline: "Helpline Directory",
+      nav_trends: "Trends & Analytics",
+      nav_kiosks: "Safe Water ATMs",
+      nav_diy: "At-Home DIY Tests",
+      nav_wqi: "WQI & BIS Standards",
+      nav_standards: "BIS Standards",
+      nav_logs: "Public Audit Logs",
+      stat_safe: "Tested Safe Zones",
+      stat_mod: "Under Vigilance",
+      stat_hazard: "Severe Hazards",
+      stat_kiosks: "RO Water ATMs",
+      map_heading: "Bengaluru East Community Water Quality GIS Map",
+      filter_all: "All (11)",
+      filter_safe: "Safe Only",
+      filter_mod: "Moderate",
+      filter_hazard: "Hazard Only",
+      filter_kiosk: "💧 Safe Water ATMs",
+      report_title: "Submit Water Issue Report",
+      btn_mode_easy: "👃 Easy Mode (No Instruments Needed)",
+      btn_mode_metric: "🧪 Instrument Mode (TDS / pH Readings)",
+      lbl_location: "Specific Ward / Community Location",
+      lbl_gps: "Coordinates (Latitude & Longitude)",
+      btn_gps: "Auto GPS",
+      lbl_source: "Water Supply Source",
+      lbl_obs: "General Status Assessment",
+      lbl_sensory: "Household Sensory Observations (Select all that apply):",
+      chk_soap_title: "Soap Doesn't Foam",
+      chk_soap_desc: "Curd-like scum forms instead of rich lather (indicates Hardness > 350 mg/L).",
+      chk_crust_title: "White Tap Crust",
+      chk_crust_desc: "Chalky deposits on taps, vessels, or geysers (indicates high TDS minerals).",
+      chk_cloud_title: "Discolored / Cloudy Water",
+      chk_cloud_desc: "Milky, yellow, or rust tint in a clear glass (indicates high Turbidity).",
+      chk_odor_title: "Rotten Egg / Sewage Odor",
+      chk_odor_desc: "Foul sulfur smell from drains or taps (indicates bacterial contamination).",
+      lbl_photo: "Attach Photo Proof (Water clarity, filter cartridge, or tap leak)",
+      photo_prompt: "Click to snap photo or upload image proof",
+      lbl_notes: "Additional Notes / Severity Details",
+      btn_submit_report: "Broadcast Report to GIS Map",
+      kiosks_heading: "Safe Water ATMs & Pure RO Dispensers (Kundalahalli & AECS Layout)",
+      btn_nearest_kiosk: "📍 Find Nearest Kiosk To Me",
+      diy_heading: "Household Water Testing Without Expensive Instruments",
+      wqi_heading: "Standard Water Quality Index (WQI) Diagnostic Tool",
+      standards_heading: "Indian Drinking Water Specifications (BIS 10500:2012)",
+      logs_heading: "Community Observation Logs",
+      btn_export_csv: "Export CSV Record"
+    },
+    kn: {
+      portal_title: "ಜಲದೃಷ್ಟಿ ಪೋರ್ಟಲ್",
+      portal_subtitle: "ಸಮುದಾಯ ನೀರಿನ ಗುಣಮಟ್ಟ ನಿಗಾ ಮತ್ತು ಸಾರ್ವಜನಿಕ ಆರೋಗ್ಯ ಮಾಹಿತಿ ವ್ಯವಸ್ಥೆ • ಬೆಂಗಳೂರು ಪೂರ್ವ",
+      nav_map: "ನಕ್ಷೆ ಮತ್ತು ಹಾಟ್‌ಸ್ಪಾಟ್‌ಗಳು",
+      nav_report: "ಕಲುಷಿತ ನೀರಿನ ವರದಿ",
+      nav_tracker: "ದೂರುಗಳ ಸ್ಥಿತಿ ಪರೀಕ್ಷಕ",
+      nav_helpline: "ಸಹಾಯವಾಣಿ ಮಾಹಿತಿ",
+      nav_trends: "ವಿಶ್ಲೇಷಣೆ ಮತ್ತು ಪ್ರವೃತ್ತಿ",
+      nav_kiosks: "ಶುದ್ಧ ನೀರಿನ ಎಟಿಎಂ",
+      nav_diy: "ಮನೆಯಲ್ಲೇ ನೀರಿನ ಪರೀಕ್ಷೆ",
+      nav_wqi: "WQI & ಗುಣಮಟ್ಟ",
+      nav_standards: "ಬಿಐಎಸ್ ಗುಣಮಟ್ಟ",
+      nav_logs: "ದಾಖಲೆಗಳು",
+      stat_safe: "ಸುರಕ್ಷಿತ ವಲಯಗಳು",
+      stat_mod: "ಎಚ್ಚರಿಕೆಯ ವಲಯಗಳು",
+      stat_hazard: "ತೀವ್ರ ಕಲುಷಿತ ವಲಯ",
+      stat_kiosks: "ಶುದ್ಧ ನೀರಿನ ಕಿಯೋಸ್ಕ್",
+      map_heading: "ಬೆಂಗಳೂರು ಪೂರ್ವ ಸಮುದಾಯ ನೀರಿನ ಗುಣಮಟ್ಟ ಜಿಐಎಸ್ ನಕ್ಷೆ",
+      filter_all: "ಎಲ್ಲವೂ (11)",
+      filter_safe: "ಸುರಕ್ಷಿತ ಮಾತ್ರ",
+      filter_mod: "ಮಧ್ಯಮ",
+      filter_hazard: "ಅಪಾಯಕಾರಿ ಮಾತ್ರ",
+      filter_kiosk: "💧 ಶುದ್ಧ ನೀರಿನ ಎಟಿಎಂ",
+      report_title: "ನೀರಿನ ಸಮಸ್ಯೆಯ ವರದಿ ಸಲ್ಲಿಸಿ",
+      btn_mode_easy: "👃 ಸುಲಭ ವಿಧಾನ (ಯಾವುದೇ ಉಪಕರಣ ಬೇಡ)",
+      btn_mode_metric: "🧪 ಉಪಕರಣ ವಿಧಾನ (TDS / pH ಮಾಪನ)",
+      lbl_location: "ನಿಖರವಾದ ಬಡಾವಣೆ / ಸ್ಥಳ",
+      lbl_gps: "ಅಕ್ಷಾಂಶ ಮತ್ತು ರೇಖಾಂಶ",
+      btn_gps: "ಜಿಪಿಎಸ್ ಪಡೆಯಿರಿ",
+      lbl_source: "ನೀರಿನ ಮೂಲ",
+      lbl_obs: "ಸಾಮಾನ್ಯ ಸ್ಥಿತಿ ಮೌಲ್ಯಮಾಪನ",
+      lbl_sensory: "ಮನೆಯಲ್ಲಿ ಗಮನಿಸಿದ ಲಕ್ಷಣಗಳು (ಅನ್ವಯವಾಗುವ ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ):",
+      chk_soap_title: "ಸಾಬೂನು ನೊರೆ ಬರುವುದಿಲ್ಲ",
+      chk_soap_desc: "ಸಾಬೂನಿನಲ್ಲಿ ನೊರೆ ಬರುವುದಿಲ್ಲ, ಜಿಡ್ಡಿನ ಪದರ ಉಂಟಾಗುತ್ತದೆ (ಕಠಿಣತೆ > 350 mg/L).",
+      chk_crust_title: "ಬಿಳಿ ಉಪ್ಪಿನ ಕಲೆ",
+      chk_crust_desc: "ನಲ್ಲಿ ಮತ್ತು ಪಾತ್ರೆಗಳ ಮೇಲೆ ಬಿಳಿ ಪದರ (ಹೆಚ್ಚಿನ ಖನಿಜಾಂಶ TDS).",
+      chk_cloud_title: "ಕಲಕಿದ / ಹಳದಿ ನೀರು",
+      chk_cloud_desc: "ನೀರಿನಲ್ಲಿ ಹಳದಿ ಅಥವಾ ಮಣ್ಣಿನ ಬಣ್ಣ ಕಾಣಿಸುತ್ತದೆ (ಹೆಚ್ಚಿನ ಮಬ್ಬುತನ Turbidity).",
+      chk_odor_title: "ಕೊಳೆತ ವಾಸನೆ / ಚರಂಡಿ ವಾಸನೆ",
+      chk_odor_desc: "ನಲ್ಲಿಯಲ್ಲಿ ಚರಂಡಿ ಅಥವಾ ಹೈಡ್ರೋಜನ್ ಸಲ್ಫೈಡ್ ವಾಸನೆ (ಬ್ಯಾಕ್ಟೀರಿಯಾ ಸೋಂಕು).",
+      lbl_photo: "ಫೋಟೋ ಪುರಾವೆ ಲಗತ್ತಿಸಿ (ಕಲಕಿದ ನೀರು ಅಥವಾ ಸೋರಿಕೆ)",
+      photo_prompt: "ಫೋಟೋ ತೆಗೆಯಿರಿ ಅಥವಾ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ",
+      lbl_notes: "ಹೆಚ್ಚುವರಿ ವಿವರಣೆ",
+      btn_submit_report: "ಜಿಐಎಸ್ ನಕ್ಷೆಗೆ ವರದಿ ಪ್ರಸಾರ ಮಾಡಿ",
+      kiosks_heading: "ಸುರಕ್ಷಿತ ಶುದ್ಧ ಕುಡಿಯುವ ನೀರಿನ ಎಟಿಎಂಗಳು (ಕುಂದಲಹಳ್ಳಿ ಮತ್ತು ಎಇಸಿಎಸ್ ಲೇಔಟ್)",
+      btn_nearest_kiosk: "📍 ನನಗೆ ಹತ್ತಿರದ ನೀರಿನ ಕಿಯೋಸ್ಕ್ ಹುಡುಕಿ",
+      diy_heading: "ಉಪಕರಣಗಳಿಲ್ಲದೆ ಮನೆಯಲ್ಲೇ ನೀರಿನ ಗುಣಮಟ್ಟ ಪರೀಕ್ಷೆ",
+      wqi_heading: "ನೀರಿನ ಗುಣಮಟ್ಟ ಸೂಚ್ಯಂಕ (WQI) ಪರೀಕ್ಷಕ",
+      standards_heading: "ಭಾರತೀಯ ಕುಡಿಯುವ ನೀರಿನ ಮಾನದಂಡಗಳು (BIS 10500:2012)",
+      logs_heading: "ಸಾರ್ವಜನಿಕ ಸಮುದಾಯ ದಾಖಲೆಗಳು",
+      btn_export_csv: "CSV ಕಡತ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ"
+    },
+    hi: {
+      portal_title: "जलदृष्टि पोर्टल",
+      portal_subtitle: "सामुदायिक जल गुणवत्ता निगरानी एवं लोक स्वास्थ्य सूचना प्रणाली • बेंगलुरु पूर्व",
+      nav_map: "मानचित्र और हॉटस्पॉट",
+      nav_report: "जल संदूषण रिपोर्ट करें",
+      nav_tracker: "शिकायत समाधान ट्रैकर",
+      nav_helpline: "हेल्पलाइन निर्देशिका",
+      nav_trends: "ऐतिहासिक विश्लेषण",
+      nav_kiosks: "वाटर एटीएम",
+      nav_diy: "घर पर पानी की जांच",
+      nav_wqi: "WQI एवं बीआईएस मानक",
+      nav_standards: "बीआईएस मानक",
+      nav_logs: "सार्वजनिक लॉग",
+      stat_safe: "परीक्षित सुरक्षित क्षेत्र",
+      stat_mod: "निगरानी क्षेत्र",
+      stat_hazard: "गंभीर खतरे वाले क्षेत्र",
+      stat_kiosks: "आरओ वाटर एटीएम",
+      map_heading: "बेंगलुरु पूर्व सामुदायिक जल गुणवत्ता जीआईएस मैप",
+      filter_all: "सभी (11)",
+      filter_safe: "केवल सुरक्षित",
+      filter_mod: "मध्यम",
+      filter_hazard: "केवल खतरे वाले",
+      filter_kiosk: "💧 सुरक्षित जल एटीएम",
+      report_title: "जल समस्या रिपोर्ट दर्ज करें",
+      btn_mode_easy: "👃 आसान मोड (उपकरण की जरूरत नहीं)",
+      btn_mode_metric: "🧪 मीटर मोड (TDS / pH रीडिंग)",
+      lbl_location: "विशिष्ट वार्ड / मोहल्ले का नाम",
+      lbl_gps: "निर्देशांक (अक्षांश व देशांतर)",
+      btn_gps: "ऑटो जीपीएस",
+      lbl_source: "जल आपूर्ति स्रोत",
+      lbl_obs: "सामान्य स्थिति का अवलोकन",
+      lbl_sensory: "घरेलू अवलोकन (लागू सभी विकल्प चुनें):",
+      chk_soap_title: "साबुन में झाग नहीं बनता",
+      chk_soap_desc: "झाग के बजाय दही जैसी मैल जमती है (कठोरता > 350 mg/L).",
+      chk_crust_title: "नल पर सफेद पपड़ी",
+      chk_crust_desc: "नल और बर्तनों पर सफेद खड़िया जैसा जमाव (उच्च टीडीएस खनिज).",
+      chk_cloud_title: "गंदला / पीला पानी",
+      chk_cloud_desc: "कांच के गिलास में पीला या मटमैला रंग (उच्च टर्बिडिटी).",
+      chk_odor_title: "सड़े अंडे या नाले की बदबू",
+      chk_odor_desc: "सड़े अंडे या सीवेज जैसी दुर्गंध (जीवाणु संदूषण का संकेत).",
+      lbl_photo: "फोटो प्रमाण संलग्न करें (गंदा पानी, फिल्टर कार्ट्रिज आदि)",
+      photo_prompt: "फोटो खींचें या छवि अपलोड करें",
+      lbl_notes: "अतिरिक्त विवरण",
+      btn_submit_report: "जीआईएस मैप पर रिपोर्ट दर्ज करें",
+      kiosks_heading: "सुरक्षित जल एटीएम एवं शुद्ध पेयजल केंद्र (कुंदलहल्ली व एईसीएस लेआउट)",
+      btn_nearest_kiosk: "📍 निकटतम वाटर एटीएम खोजें",
+      diy_heading: "बिना महंगे मीटर के घर पर पानी की सरल जांच",
+      wqi_heading: "मानक जल गुणवत्ता सूचकांक (WQI) उपकरण",
+      standards_heading: "भारतीय पेयजल मानक (BIS 10500:2012)",
+      logs_heading: "सार्वजनिक सामुदायिक लॉग",
+      btn_export_csv: "सीएसवी रिकॉर्ड डाउनलोड करें"
+    }
+  };
+
+  const kiosksData = [
+    { id: "ATM-01", name: "BWSSB Pure Water Kiosk - AECS Layout C-Block", lat: 12.9695, lng: 77.7142, hours: "6:00 AM - 9:00 PM", price: "₹5 / 20 Litres", tds: "85 ppm", status: "Operational", landmarks: "Near C-Block Children's Park" },
+    { id: "ATM-02", name: "CMRIT Campus Community RO Dispenser", lat: 12.9667, lng: 77.7126, hours: "8:00 AM - 7:00 PM", price: "Free (Student/Citizen Access)", tds: "110 ppm", status: "Operational", landmarks: "Gate 1 Student Services" },
+    { id: "ATM-03", name: "BBMP RO Shuddha Neeru Kiosk - Kundalahalli Gate", lat: 12.9628, lng: 77.7158, hours: "24 Hours (Smart Card / Coin)", price: "₹5 / 20 Litres", tds: "95 ppm", status: "Operational", landmarks: "Opposite Kundalahalli Bus Stop" },
+    { id: "ATM-04", name: "BEML Layout Welfare Pure Water ATM", lat: 12.9715, lng: 77.7082, hours: "6:30 AM - 8:30 PM", price: "₹5 / 20 Litres", tds: "105 ppm", status: "Operational", landmarks: "Next to BEML Co-Op Society" }
+  ];
+
+  const dataset = [
+    { id: "WQR-201", area: "CMRIT Campus RO Station", lat: 12.9667, lng: 77.7126, source: "RO Dispenser", issue: "Clear & Safe", photo: null, tds: 110, ph: 7.1, status: "Safe", stage: "Resolved / Potable", upvotes: 0, date: "2025-03-01" },
+    { id: "WQR-202", area: "AECS Layout Main Park Borewell", lat: 12.9692, lng: 77.7145, source: "Apartment Borewell", issue: "High Hardness Residue", photo: null, tds: 740, ph: 7.8, status: "Moderate", stage: "Lab Audit Scheduled", upvotes: 24, date: "2025-03-02" },
+    { id: "WQR-203", area: "Kundalahalli Gate Cauvery Tap", lat: 12.9631, lng: 77.7160, source: "BWSSB Supply", issue: "Slight Chlorine Smell", photo: null, tds: 380, ph: 6.9, status: "Moderate", stage: "Under Field Review", upvotes: 9, date: "2025-03-02" },
+    { id: "WQR-204", area: "Thubarahalli Lake Inflow", lat: 12.9550, lng: 77.7180, source: "Public Inflow", issue: "Sewage Infiltration Suspected", photo: null, tds: 1520, ph: 9.3, status: "Critical", stage: "Under Field Review", upvotes: 67, date: "2025-03-03" },
+    { id: "WQR-205", area: "B-Block BEML Layout", lat: 12.9710, lng: 77.7085, source: "BWSSB Supply", issue: "Clear Potable Sample", photo: null, tds: 220, ph: 7.2, status: "Safe", stage: "Resolved / Potable", upvotes: 0, date: "2025-03-03" },
+    { id: "WQR-206", area: "Silver Spring Road", lat: 12.9610, lng: 77.7110, source: "Private Water Tanker", issue: "Turbid Brown Color", photo: null, tds: 610, ph: 6.5, status: "Moderate", stage: "Report Logged", upvotes: 15, date: "2025-03-04" },
+    { id: "WQR-207", area: "Marathahalli Bridge Junction", lat: 12.9560, lng: 77.7010, source: "Public Tap", issue: "Clean Drinking Sample", photo: null, tds: 190, ph: 7.0, status: "Safe", stage: "Resolved / Potable", upvotes: 0, date: "2025-03-04" }
+  ];
+
+  let initialAdvisoryHtml = null;
+
+  function initApp() {
+    const advTextEl = document.querySelector('#advisoryBanner .advisory-text');
+    if (advTextEl && initialAdvisoryHtml === null) {
+      initialAdvisoryHtml = advTextEl.innerHTML;
+    }
+    initLeafletMap();
+    renderKiosksList();
+    renderMarkers('all');
+    renderTable();
+    updateMetrics();
+    runWqiCalc();
+    initAnalyticsChart();
+  }
+
+  function initLeafletMap() {
+    map = L.map('map', {
+      center: [12.9650, 77.7130],
+      zoom: 14,
+      scrollWheelZoom: false
+    });
+
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 18,
+      attribution: 'Tiles &copy; Esri &mdash; Sources: GEBCO, NOAA, CHS, OSU, UNH, CSUMB, National Geographic, DeLorme, NAVTEQ, and GIS User Community'
+    }).addTo(map);
+
+    markerGroup = L.layerGroup().addTo(map);
+  }
+
+  function renderMarkers(filter) {
+    markerGroup.clearLayers();
+    
+    // 1. Citizen Reports (Draw Safe first so active Moderate/Critical pins sit on top)
+    const sortedItems = [...dataset].sort((a, b) => {
+      const priority = { 'Safe': 1, 'Moderate': 2, 'Critical': 3 };
+      return (priority[a.status] || 0) - (priority[b.status] || 0);
+    });
+
+    sortedItems.forEach((item, index) => {
+      if (filter !== 'all' && filter !== 'Kiosk' && item.status !== filter) return;
+      if (filter === 'Kiosk') return;
+
+      const color = item.status === 'Safe' ? '#10b981' : (item.status === 'Moderate' ? '#f59e0b' : '#ef4444');
+      
+      // Slight spiral jitter if multiple reports share exact same GPS coordinates
+      const dupCount = sortedItems.slice(0, index).filter(prev => prev.lat === item.lat && prev.lng === item.lng).length;
+      const angle = dupCount * 2.1;
+      const offsetLat = item.lat + (dupCount > 0 ? Math.sin(angle) * 0.00025 : 0);
+      const offsetLng = item.lng + (dupCount > 0 ? Math.cos(angle) * 0.00025 : 0);
+
+      const marker = L.circleMarker([offsetLat, offsetLng], {
+        radius: 8,
+        fillColor: color,
+        color: '#ffffff',
+        weight: 2,
+        fillOpacity: 0.9
+      }).addTo(markerGroup);
+
+      let photoHtml = item.photo ? `<div style="margin-top:6px;"><img src="${item.photo}" style="width:100%; max-height:110px; object-fit:cover; border-radius:4px; border:1px solid #ccc;"><div style="font-size:0.72rem; color:#64748b;">📷 Citizen Photo Proof</div></div>` : '';
+
+      marker.bindPopup(`
+        <div style="font-family: var(--font); font-size:0.85rem; padding: 2px; max-width:230px;">
+          <div style="font-weight:700; color:var(--navy); font-size:0.95rem; margin-bottom:4px;">${item.area}</div>
+          <div><strong>Ticket:</strong> ${item.id}</div>
+          <div><strong>Source:</strong> ${item.source}</div>
+          <div><strong>Status:</strong> <span style="color:${color}; font-weight:700;">${item.status}</span></div>
+          <div><strong>Lifecycle:</strong> <em>${item.stage}</em></div>
+          <div><strong>Observation:</strong> ${item.issue}</div>
+          <div style="margin-top:4px; font-size:0.8rem; color:#64748b;">TDS: ${item.tds} ppm | pH: ${item.ph}</div>
+          ${photoHtml}
+          <div style="margin-top:8px; border-top:1px dashed #cbd5e1; padding-top:6px;">
+            ${item.status === 'Safe' 
+              ? `<span style="font-size:0.78rem; color:var(--safe); font-weight:700;">👥 Affected Citizens: 0 (Zone Safe)</span>` 
+              : (isAdminMode
+                  ? `<span style="font-size:0.78rem; color:var(--navy); font-weight:700;">👥 Affected Citizens: ${item.upvotes}</span>`
+                  : `<button class="upvote-btn" onclick="upvoteReport('${item.id}')">👥 +1 I'm Also Affected <span class="upvote-badge">${item.upvotes}</span></button>`)}
+          </div>
+        </div>
+      `);
+    });
+
+    // 2. Safe Water ATMs
+    if (filter === 'all' || filter === 'Kiosk') {
+      kiosksData.forEach(k => {
+        const kioskMarker = L.circleMarker([k.lat, k.lng], {
+          radius: 9,
+          fillColor: '#3b82f6',
+          color: '#ffffff',
+          weight: 2.5,
+          fillOpacity: 0.95
+        }).addTo(markerGroup);
+
+        kioskMarker.bindPopup(`
+          <div style="font-family: var(--font); font-size:0.85rem; padding: 2px;">
+            <div style="font-weight:700; color:#1e40af; font-size:0.95rem; margin-bottom:4px;">💧 ${k.name}</div>
+            <div><strong>Location:</strong> ${k.landmarks}</div>
+            <div><strong>Operating Hours:</strong> ${k.hours}</div>
+            <div><strong>Rate:</strong> <span style="color:#059669; font-weight:700;">${k.price}</span></div>
+            <div><strong>Tested Pure TDS:</strong> ${k.tds}</div>
+            <div style="margin-top:6px; font-size:0.75rem; color:#64748b;">Verified Municipal / Institution Dispenser</div>
+          </div>
+        `);
+      });
+    }
+  }
+
+  let currentMapFilter = 'all';
+
+  function ensureMapVisibleAndSynced() {
+    const mapEl = document.getElementById('map');
+    const dashTab = document.getElementById('dashboard');
+    if (mapEl) {
+      mapEl.style.display = 'block';
+      mapEl.style.visibility = 'visible';
+      if (!mapEl.style.height) mapEl.style.height = '460px';
+    }
+    if (!map && mapEl) {
+      initLeafletMap();
+    }
+    if (markerGroup && map && !map.hasLayer(markerGroup)) {
+      markerGroup.addTo(map);
+    }
+    renderMarkers(currentMapFilter);
+    if (map && dashTab && dashTab.classList.contains('active')) {
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 60);
+    }
+  }
+
+  function filterMap(category, event) {
+    currentMapFilter = category;
+    document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+    if (event && event.target) {
+      event.target.classList.add('active');
+    }
+    ensureMapVisibleAndSynced();
+  }
+
+  function upvoteReport(id) {
+    if (isAdminMode) return;
+    const item = dataset.find(d => d.id === id);
+    if (!item || item.status === 'Safe') return;
+    item.upvotes += 1;
+    renderMarkers('all');
+    renderTable();
+    alert(`Thank you! Your community acknowledgment (+1) has been recorded for ticket ${id}.\nTotal affected residents verified: ${item.upvotes}`);
+  }
+
+  function renderKiosksList() {
+    const grid = document.getElementById('kiosksGrid');
+    grid.innerHTML = '';
+    kiosksData.forEach(k => {
+      const card = document.createElement('div');
+      card.className = 'kiosk-card';
+      card.innerHTML = `
+        <h3>
+          <span>${k.name}</span>
+          <span class="badge badge-kiosk">${k.price}</span>
+        </h3>
+        <div class="kiosk-detail">📍 <strong>Landmark:</strong> ${k.landmarks}</div>
+        <div class="kiosk-detail">⏰ <strong>Hours:</strong> ${k.hours}</div>
+        <div class="kiosk-detail">🧪 <strong>Purified TDS:</strong> ${k.tds} (Optimal BIS Range)</div>
+        <button class="btn btn-outline" style="margin-top:8px; padding:6px 12px; font-size:0.8rem;" onclick="panToKiosk(${k.lat}, ${k.lng}, '${k.name}')">
+          🗺️ View on GIS Map
+        </button>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function panToKiosk(lat, lng, name) {
+    const mapTabBtn = document.querySelectorAll('.nav-btn')[0];
+    mapTabBtn.click();
+    map.setView([lat, lng], 16);
+  }
+
+  function locateNearestKiosk() {
+    if (!navigator.geolocation) {
+      alert('Geolocation not supported by browser.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(pos => {
+      const uLat = pos.coords.latitude;
+      const uLng = pos.coords.longitude;
+      
+      let nearest = kiosksData[0];
+      let minDis = 999999;
+      
+      kiosksData.forEach(k => {
+        let d = Math.hypot(k.lat - uLat, k.lng - uLng);
+        if (d < minDis) {
+          minDis = d;
+          nearest = k;
+        }
+      });
+
+      alert(`Nearest Safe Water Kiosk identified:\n📍 ${nearest.name}\nLandmark: ${nearest.landmarks}\nPrice: ${nearest.price}`);
+      panToKiosk(nearest.lat, nearest.lng, nearest.name);
+    }, err => {
+      alert(`GPS location denied. Defaulting to campus dispenser:\n📍 ${kiosksData[1].name}`);
+      panToKiosk(kiosksData[1].lat, kiosksData[1].lng, kiosksData[1].name);
+    });
+  }
+
+  function handlePhotoUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+      uploadedPhotoBase64 = event.target.result;
+      document.getElementById('photoThumb').src = uploadedPhotoBase64;
+      document.getElementById('photoFileName').innerText = file.name;
+      document.getElementById('photoPreviewWrap').style.display = 'flex';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function clearUploadedPhoto(e) {
+    if (e) e.stopPropagation();
+    uploadedPhotoBase64 = null;
+    const input = document.getElementById('photoInput');
+    if (input) input.value = '';
+    const thumb = document.getElementById('photoThumb');
+    if (thumb) thumb.src = '';
+    const wrap = document.getElementById('photoPreviewWrap');
+    if (wrap) wrap.style.display = 'none';
+  }
+
+  let onlyMyReportedTickets = false;
+  const initialDatasetSnapshot = dataset.map(d => ({ ...d }));
+
+  function toggleMyTicketsFilter() {
+    onlyMyReportedTickets = !onlyMyReportedTickets;
+    const btn = document.getElementById('myTicketsFilterBtn');
+    if (btn) btn.classList.toggle('active', onlyMyReportedTickets);
+    renderTable();
+  }
+
+  function resetDemoDataset() {
+    if (!isAdminMode) return;
+    dataset.length = 0;
+    initialDatasetSnapshot.forEach(d => dataset.push({ ...d }));
+
+    // Clear active search & 'My Reported Tickets' filter so all restored tickets are visible
+    const searchEl = document.getElementById('logsSearchInput');
+    if (searchEl) searchEl.value = '';
+    if (typeof onlyMyReportedTickets !== 'undefined' && onlyMyReportedTickets) {
+      onlyMyReportedTickets = false;
+      const myBtn = document.getElementById('myTicketsFilterBtn');
+      if (myBtn) myBtn.classList.remove('active');
+    }
+
+    // Reset triage filter/sort controls
+    const statusFilterEl = document.getElementById('authStatusFilter');
+    if (statusFilterEl) statusFilterEl.value = 'all';
+    const sortSelectEl = document.getElementById('authSortSelect');
+    if (sortSelectEl) sortSelectEl.value = 'default';
+
+    // Restore default advisory banner if modified/hidden
+    const bannerEl = document.getElementById('advisoryBanner');
+    const advTextEl = bannerEl?.querySelector('.advisory-text');
+    if (bannerEl) bannerEl.style.display = 'flex';
+    if (advTextEl && initialAdvisoryHtml !== null) {
+      advTextEl.innerHTML = initialAdvisoryHtml;
+    }
+
+    renderTable();
+    updateMetrics();
+    if (typeof ensureMapVisibleAndSynced === 'function') {
+      ensureMapVisibleAndSynced();
+    } else if (map && markerGroup) {
+      renderMarkers('all');
+    }
+
+    // Refresh Complaint Tracker if a ticket is currently loaded
+    const ticketInputEl = document.getElementById('ticketSearchInput');
+    if (ticketInputEl && ticketInputEl.value.trim()) {
+      const currentTicket = dataset.find(d => d.id === ticketInputEl.value.trim().toUpperCase());
+      if (currentTicket && typeof trackTicket === 'function') {
+        trackTicket();
+      }
+    }
+
+    alert('Demo dataset restored to initial Bengaluru East records.');
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById('logsTableBody');
+    tbody.innerHTML = '';
+
+    let rows = [...dataset];
+    const searchQ = (document.getElementById('logsSearchInput')?.value || '').trim().toLowerCase();
+    if (searchQ) {
+      rows = rows.filter(item =>
+        item.id.toLowerCase().includes(searchQ) ||
+        item.area.toLowerCase().includes(searchQ) ||
+        item.source.toLowerCase().includes(searchQ) ||
+        item.issue.toLowerCase().includes(searchQ)
+      );
+    }
+
+    if (!isAdminMode && onlyMyReportedTickets) {
+      rows = rows.filter(item => Boolean(item.reportedInSession));
+    }
+
+    if (isAdminMode) {
+      const statusFilter = document.getElementById('authStatusFilter')?.value || 'all';
+      const sortMode = document.getElementById('authSortSelect')?.value || 'default';
+      if (statusFilter !== 'all') {
+        rows = rows.filter(item => item.status === statusFilter);
+      }
+      if (sortMode === 'upvotes_desc') {
+        rows.sort((a, b) => b.upvotes - a.upvotes);
+      } else if (sortMode === 'tds_desc') {
+        rows.sort((a, b) => b.tds - a.tds);
+      }
+    }
+    
+    rows.forEach(d => {
+      const tr = document.createElement('tr');
+      const badgeClass = d.status === 'Safe' ? 'badge-safe' : (d.status === 'Moderate' ? 'badge-mod' : 'badge-danger');
+      const photoDisplay = d.photo ? `<img src="${d.photo}" style="width:34px; height:34px; border-radius:4px; object-fit:cover; border:1px solid #ccc;">` : `<span style="color:#94a3b8; font-size:0.75rem;">None</span>`;
+      const mineTag = (!isAdminMode && d.reportedInSession) ? `<span class="mine-tag">My Report</span>` : '';
+      const remarkHtml = d.remark ? `<span class="auth-remark">📝 ${d.remark}</span>` : '';
+      const auditStampHtml = d.auditStamp ? `<span class="audit-stamp">🛡️ ${d.auditStamp}</span>` : '';
+      
+      const adminBtn = isAdminMode 
+        ? (d.status === 'Safe' 
+            ? `<td style="white-space:nowrap;">
+                <span style="color:var(--safe); font-size:0.78rem; font-weight:600;">✓ Verified Safe</span>
+                <button class="btn btn-outline" style="padding:3px 7px; font-size:0.72rem; margin-left:6px;" onclick="openAuthorityFollowUpModal('${d.id}')">🔁 Re-Audit</button>
+              </td>` 
+            : `<td style="white-space:nowrap;">
+                <button class="btn btn-outline" style="padding:4px 8px; font-size:0.74rem;" onclick="openAuthorityDispatchModal('${d.id}')">🚓 Dispatch</button>
+                <button class="btn btn-outline" style="padding:4px 8px; font-size:0.74rem; margin-left:4px;" onclick="openAuthorityLabModal('${d.id}')">🧪 Lab</button>
+                <button class="btn btn-outline" style="padding:4px 8px; font-size:0.74rem; margin-left:4px;" onclick="openAuthorityFollowUpModal('${d.id}')">🔁 Audit</button>
+                <button class="btn btn-outline" style="padding:4px 8px; font-size:0.74rem; margin-left:4px; border-color:#fca5a5; color:#b91c1c;" onclick="flagTicketCriticalHazard('${d.id}')">⚠️ Hazard</button>
+                <button class="btn" style="padding:4px 8px; font-size:0.74rem; margin-left:4px;" onclick="resolveTicketDirectly('${d.id}')">✓ Resolve</button>
+              </td>`) 
+        : `<td style="display:none;"></td>`;
+
+      tr.innerHTML = `
+        <td style="white-space:nowrap;"><button type="button" onclick="openTicketInTracker('${d.id}')" title="Track ${d.id}" style="background:none; border:none; color:var(--teal); font-weight:800; font-size:0.88rem; cursor:pointer; text-decoration:underline;">${d.id}</button><button type="button" class="copy-id-btn" onclick="copyTicketId('${d.id}', event)" title="Copy Ticket ID">Copy</button>${mineTag}</td>
+        <td>${d.area}</td>
+        <td>${d.source}</td>
+        <td>${d.issue}</td>
+        <td>${photoDisplay}</td>
+        <td>${d.tds} ppm / pH ${d.ph}</td>
+        <td><span class="badge ${badgeClass}">${d.status}</span></td>
+        <td>
+          ${d.status === 'Safe' 
+            ? `<span style="color:#64748b; font-size:0.82rem; font-weight:600;">👥 0</span>` 
+            : (isAdminMode
+                ? `<span style="color:var(--navy); font-size:0.82rem; font-weight:700;">👥 ${d.upvotes}</span>`
+                : `<button class="upvote-btn" onclick="upvoteReport('${d.id}')" style="margin-top:0;">👥 ${d.upvotes}</button>`)}
+        </td>
+        <td><em>${d.stage}</em>${remarkHtml}${auditStampHtml}</td>
+        ${adminBtn}
+        <td style="color:#64748b; font-size:0.82rem;">${d.date}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function updateMetrics() {
+    document.getElementById('count-safe').innerText = dataset.filter(x => x.status === 'Safe').length;
+    document.getElementById('count-mod').innerText = dataset.filter(x => x.status === 'Moderate').length;
+    document.getElementById('count-danger').innerText = dataset.filter(x => x.status === 'Critical').length;
+    document.getElementById('count-kiosks').innerText = kiosksData.length;
+
+    const allBtn = document.getElementById('mapFilterAllBtn');
+    const totalCount = dataset.length + kiosksData.length;
+    if (allBtn) {
+      allBtn.setAttribute('data-total-count', totalCount);
+      if (activeLang === 'en') allBtn.innerText = `All (${totalCount})`;
+      else if (activeLang === 'kn') allBtn.innerText = `ಎಲ್ಲವೂ (${totalCount})`;
+      else if (activeLang === 'hi') allBtn.innerText = `सभी (${totalCount})`;
+    }
+
+    const authActiveBadge = document.getElementById('authActiveCountBadge');
+    if (authActiveBadge) {
+      const activeTickets = dataset.filter(x => x.status !== 'Safe').length;
+      authActiveBadge.innerText = `${activeTickets} Active`;
+    }
+  }
+
+  function switchTab(e, tabId) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    
+    document.getElementById(tabId).classList.add('active');
+    e.target.classList.add('active');
+
+    if (tabId === 'dashboard') {
+      ensureMapVisibleAndSynced();
+      setTimeout(() => { if (map) map.invalidateSize(); }, 200);
+    }
+    if (tabId === 'analytics') {
+      setTimeout(() => { initAnalyticsChart(); }, 200);
+    }
+  }
+
+  function setReportMode(mode) {
+    currentReportMode = mode;
+    document.getElementById('btn-mode-sensory').classList.toggle('active', mode === 'sensory');
+    document.getElementById('btn-mode-metrics').classList.toggle('active', mode === 'metrics');
+    document.getElementById('sensory-section').style.display = mode === 'sensory' ? 'block' : 'none';
+    document.getElementById('metrics-section').style.display = mode === 'metrics' ? 'block' : 'none';
+  }
+
+  function autoDetectLocation() {
+    const status = document.getElementById('gps-status');
+    if (!navigator.geolocation) {
+      status.innerText = 'Geolocation is not supported by your browser.';
+      return;
+    }
+    status.innerText = 'Detecting current GPS location...';
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        document.getElementById('latInput').value = pos.coords.latitude.toFixed(4);
+        document.getElementById('lngInput').value = pos.coords.longitude.toFixed(4);
+        status.innerText = `✓ Location synced: (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`;
+      },
+      (err) => {
+        status.innerText = 'GPS permission denied or unavailable. Using default Bengaluru coordinates.';
+      },
+      { timeout: 7000 }
+    );
+  }
+
+  function submitReport(e) {
+    e.preventDefault();
+    const area = document.getElementById('areaInput').value;
+    const lat = parseFloat(document.getElementById('latInput').value);
+    const lng = parseFloat(document.getElementById('lngInput').value);
+    const source = document.getElementById('sourceInput').value;
+    const generalIssue = document.getElementById('issueInput').value;
+    
+    let tds = 250;
+    let ph = 7.2;
+    let status = 'Safe';
+    let observationSummary = generalIssue;
+
+    if (currentReportMode === 'sensory') {
+      const soapBad = document.getElementById('chk-soap').checked;
+      const scalingBad = document.getElementById('chk-scaling').checked;
+      const yellowBad = document.getElementById('chk-yellow').checked;
+      const sulfurBad = document.getElementById('chk-sulfur').checked;
+
+      let observations = [];
+      if (sulfurBad) {
+        status = 'Critical';
+        tds = 1350;
+        ph = 9.1;
+        observations.push("Sewage/Sulfur Odor");
+      }
+      if (yellowBad) {
+        if (status !== 'Critical') status = 'Moderate';
+        tds = Math.max(tds, 620);
+        observations.push("Yellow/Cloudy Water");
+      }
+      if (soapBad || scalingBad) {
+        if (status !== 'Critical') status = 'Moderate';
+        tds = Math.max(tds, 710);
+        observations.push("Heavy Scaling / Soap Scum");
+      }
+      if (observations.length > 0) {
+        observationSummary = observations.join(" + ");
+      } else {
+        observationSummary = generalIssue;
+      }
+    } else {
+      tds = parseInt(document.getElementById('tdsInput').value) || 300;
+      ph = parseFloat(document.getElementById('phInput').value) || 7.0;
+
+      if (tds > 1000 || ph < 6.0 || ph > 8.8 || generalIssue.includes('Sewage')) {
+        status = 'Critical';
+      } else if (tds > 500 || generalIssue.includes('Muddy') || generalIssue.includes('Chlorine') || generalIssue.includes('Hard')) {
+        status = 'Moderate';
+      }
+    }
+
+    const newReport = {
+      id: "WQR-" + (200 + dataset.length + 1),
+      area: area,
+      lat: lat,
+      lng: lng,
+      source: source,
+      issue: observationSummary,
+      photo: uploadedPhotoBase64,
+      tds: tds,
+      ph: ph,
+      status: status,
+      stage: "Report Logged",
+      upvotes: status === 'Safe' ? 0 : 1,
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    newReport.reportedInSession = true;
+    dataset.unshift(newReport);
+    renderMarkers('all');
+    renderTable();
+    updateMetrics();
+
+    const trackerInput = document.getElementById('ticketSearchInput');
+    if (trackerInput) trackerInput.value = newReport.id;
+    const goTracker = confirm(`Report filed successfully!\nTicket ID: ${newReport.id}\nClassified as [${status}] and broadcast to live GIS.\n\nOpen Complaint Tracker for ${newReport.id} now?`);
+    e.target.reset();
+    clearUploadedPhoto();
+    if (goTracker) {
+      openTicketInTracker(newReport.id);
+      return;
+    }
+    
+    const mapTabBtn = document.querySelectorAll('.nav-btn')[0];
+    mapTabBtn.click();
+  }
+
+  function runWqiCalc() {
+    const ph = parseFloat(document.getElementById('range-ph').value);
+    const tds = parseFloat(document.getElementById('range-tds').value);
+    const turb = parseFloat(document.getElementById('range-turb').value);
+    const hard = parseFloat(document.getElementById('range-hard').value);
+
+    document.getElementById('lbl-ph').innerText = ph;
+    document.getElementById('lbl-tds').innerText = tds + ' ppm';
+    document.getElementById('lbl-turb').innerText = turb + ' NTU';
+    document.getElementById('lbl-hard').innerText = hard + ' mg/L';
+
+    let score = 100;
+    if (ph < 6.5 || ph > 8.5) score -= Math.abs(ph - 7.5) * 16;
+    if (tds > 500) score -= Math.min(35, ((tds - 500) / 25));
+    if (turb > 1.0) score -= Math.min(25, (turb - 1.0) * 8);
+    if (hard > 200) score -= Math.min(20, ((hard - 200) / 30));
+    
+    score = Math.max(10, Math.round(score));
+    
+    const numEl = document.getElementById('wqi-score-num');
+    const badgeEl = document.getElementById('wqi-score-badge');
+    const expEl = document.getElementById('wqi-explanation');
+    const remedyEl = document.getElementById('remedyText');
+
+    numEl.innerText = score;
+    if (score >= 80) {
+      badgeEl.className = 'badge badge-safe';
+      badgeEl.innerText = 'Good Quality (Potable)';
+      numEl.style.color = 'var(--safe)';
+      expEl.innerText = 'Water complies with BIS 10500 standards. Suitable for domestic usage and drinking with basic micro-filtration.';
+      remedyEl.innerText = 'Water complies with safety standards. Normal carbon or sediment filter is sufficient.';
+    } else if (score >= 50) {
+      badgeEl.className = 'badge badge-mod';
+      badgeEl.innerText = 'Moderate (Pre-Treatment Required)';
+      numEl.style.color = 'var(--mod)';
+      expEl.innerText = 'Parameters exceed standard thresholds. Water requires boiling, sediment filtration, or RO purification.';
+      if (hard > 300) {
+        remedyEl.innerText = 'High Hardness detected: Use ion-exchange water softening. Boiling alone will NOT remove calcium carbonate scaling.';
+      } else if (tds > 600) {
+        remedyEl.innerText = 'High TDS detected: Recommended to use RO (Reverse Osmosis) purification to protect renal health.';
+      } else {
+        remedyEl.innerText = 'Boil water for minimum 10 minutes and use particulate filtration before drinking.';
+      }
+    } else {
+      badgeEl.className = 'badge badge-danger';
+      badgeEl.innerText = 'Critical Hazard (Unsafe)';
+      numEl.style.color = 'var(--danger)';
+      expEl.innerText = 'Water fails safety standards. High risk of waterborne illnesses. Not safe for consumption.';
+      remedyEl.innerText = 'CRITICAL ADVISORY: Do not drink or cook with this water. Report to BWSSB helpline 1916 immediately and collect water from verified safe RO ATMs.';
+    }
+  }
+
+  function downloadCSV() {
+    let csv = "ID,Area,Source,Observation,HasPhoto,TDS_ppm,pH,Status,Upvotes,Stage,Date\n";
+    dataset.forEach(row => {
+      let hasP = row.photo ? "YES" : "NO";
+      csv += `"${row.id}","${row.area}","${row.source}","${row.issue}","${hasP}",${row.tds},${row.ph},"${row.status}",${row.upvotes},"${row.stage}","${row.date}"\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "cmrit_community_water_records.csv";
+    a.click();
+    window.URL.revokeObjectURL(url);
+  }
+
+  /* RWA Report Card Modal */
+  function openRwaReportModal() {
+    const totalTds = dataset.reduce((acc, cur) => acc + cur.tds, 0);
+    const avgTds = Math.round(totalTds / dataset.length);
+    const safeCount = dataset.filter(d => d.status === 'Safe').length;
+    const potabilityPct = Math.round((safeCount / dataset.length) * 100);
+    const hazardCount = dataset.filter(d => d.status === 'Critical').length;
+
+    document.getElementById('rwa-avg-tds').innerText = avgTds + " ppm";
+    document.getElementById('rwa-potable-pct').innerText = potabilityPct + "%";
+    document.getElementById('rwa-active-hazards').innerText = hazardCount;
+
+    document.getElementById('rwaModal').style.display = 'flex';
+  }
+
+  function closeRwaReportModal() {
+    document.getElementById('rwaModal').style.display = 'none';
+  }
+
+  function changeLanguage(lang) {
+    activeLang = lang;
+    const dict = translations[lang] || translations.en;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.getAttribute('data-i18n');
+      if (dict[key]) {
+        el.innerText = dict[key];
+      }
+    });
+    updateMetrics();
+  }
+
+  /* Complaint Tracker Logic */
+  function trackTicket() {
+    const q = document.getElementById('ticketSearchInput').value.trim().toUpperCase();
+    const item = dataset.find(d => d.id === q);
+    if (!item) {
+      alert(`Ticket ${q} not found. Please try WQR-204, WQR-202, or WQR-201.`);
+      return;
+    }
+
+    document.getElementById('track-id').innerText = `Incident: ${item.id}`;
+    document.getElementById('track-loc').innerText = `${item.area} (${item.source})`;
+    
+    const badge = document.getElementById('track-badge');
+    badge.className = item.status === 'Safe' ? 'badge badge-safe' : (item.status === 'Moderate' ? 'badge badge-mod' : 'badge badge-danger');
+    badge.innerText = item.status;
+
+    const stages = ["Report Logged", "Under Field Review", "Lab Audit Scheduled", "Pipeline Fixed / Treated", "Resolved / Potable"];
+    const currIdx = stages.indexOf(item.stage) !== -1 ? stages.indexOf(item.stage) : 1;
+    
+    let html = '';
+    stages.forEach((st, idx) => {
+      let cls = idx < currIdx ? 'completed' : (idx === currIdx ? 'active' : '');
+      html += `
+        <div class="step-item ${cls}">
+          <div class="step-circle">${idx + 1}</div>
+          <div class="step-title">${st}</div>
+        </div>
+      `;
+    });
+    document.getElementById('stepperContainer').innerHTML = html;
+    document.getElementById('track-details').innerHTML = `
+      <strong>Latest Status Log (${item.date}):</strong> Report logged for ${item.issue}. Current lifecycle status is <strong>${item.stage}</strong>. Total acknowledged community residents: <strong>${item.upvotes}</strong>.
+    `;
+  }
+
+  /* Portal Login, New Citizen Sign Up & Role Authentication */
+  let selectedLoginRole = 'citizen';
+  let currentLoggedUser = null;
+  const AUTHORITY_CRED = { id: 'admin@bwssb', pass: 'admin123' };
+
+  // Pre-seeded returning citizens + persisted new sign-ups in localStorage
+  const defaultCitizens = [
+    { name: 'Om Prakash Yadav', phone: '9876543210', pass: 'water123' }
+  ];
+
+  function getRegisteredCitizens() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('jaldrishti_citizens') || '[]');
+      return [...defaultCitizens, ...saved];
+    } catch (e) {
+      return defaultCitizens;
+    }
+  }
+
+  function saveNewCitizen(citizen) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('jaldrishti_citizens') || '[]');
+      saved.push(citizen);
+      localStorage.setItem('jaldrishti_citizens', JSON.stringify(saved));
+    } catch (e) {}
+  }
+
+  function selectLoginRole(role) {
+    selectedLoginRole = role;
+    document.getElementById('loginErrorMsg').style.display = 'none';
+
+    const existingForm = document.getElementById('existingLoginForm');
+    const signUpForm = document.getElementById('newUserSignUpForm');
+
+    const backBtn = document.getElementById('loginBackBtn');
+    if (role === 'register') {
+      if (backBtn) backBtn.style.display = 'inline-flex';
+      existingForm.style.display = 'none';
+      signUpForm.style.display = 'block';
+      document.getElementById('loginCardTitle').innerText = 'Create an Account';
+      document.getElementById('loginCardSubtitle').innerText = 'Register with your phone number to report water issues';
+      document.getElementById('regName').value = '';
+      document.getElementById('regPhone').value = '';
+      document.getElementById('regPassword').value = '';
+    } else {
+      if (backBtn) backBtn.style.display = 'none';
+      signUpForm.style.display = 'none';
+      existingForm.style.display = 'block';
+      document.getElementById('loginUserId').value = '';
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginCardTitle').innerText = 'Sign In to Portal';
+      document.getElementById('loginCardSubtitle').innerText = 'Access community water quality reports & GIS insights';
+      document.getElementById('loginIdLabel').innerText = '📞 Phone Number';
+      document.getElementById('loginUserId').type = 'tel';
+      document.getElementById('loginUserId').placeholder = 'Enter 10-digit Phone Number';
+      document.getElementById('switchToSignUpHint').style.display = 'block';
+    }
+  }
+
+  function handleCitizenSignUp(e) {
+    e.preventDefault();
+    const name = document.getElementById('regName').value.trim();
+    const phone = document.getElementById('regPhone').value.trim();
+    const pass = document.getElementById('regPassword').value.trim();
+    const errBox = document.getElementById('loginErrorMsg');
+
+    const allUsers = getRegisteredCitizens();
+    if (allUsers.some(u => u.phone === phone)) {
+      errBox.innerText = 'This phone number is already registered. Please switch to Citizen Login.';
+      errBox.style.display = 'block';
+      return;
+    }
+
+    const newUser = { name, phone, pass };
+    saveNewCitizen(newUser);
+    currentLoggedUser = newUser;
+    errBox.style.display = 'none';
+    syncUserHeaderUI();
+    document.getElementById('loginScreen').style.display = 'none';
+    setAdminState(false, false);
+    setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+  }
+
+  function handlePortalLogin(e) {
+    e.preventDefault();
+    const uid = document.getElementById('loginUserId').value.trim();
+    const pwd = document.getElementById('loginPassword').value.trim();
+    const errBox = document.getElementById('loginErrorMsg');
+
+    const matchedCitizen = getRegisteredCitizens().find(u => u.phone === uid && u.pass === pwd);
+    if (matchedCitizen) {
+      currentLoggedUser = matchedCitizen;
+      errBox.style.display = 'none';
+      syncUserHeaderUI();
+      document.getElementById('loginScreen').style.display = 'none';
+      setAdminState(false, false);
+      setTimeout(() => { if (map) map.invalidateSize(); }, 150);
+    } else {
+      errBox.innerText = 'Invalid Phone Number or Password. New user? Click "Create an account" below.';
+      errBox.style.display = 'block';
+    }
+  }
+
+  function syncUserHeaderUI() {
+    const displayName = currentLoggedUser ? currentLoggedUser.name : 'Citizen';
+    document.getElementById('loggedUserBadge').innerText = `👤 ${displayName}`;
+    const menuNameEl = document.getElementById('settingsMenuUserName');
+    if (menuNameEl) menuNameEl.innerText = displayName;
+  }
+
+  function toggleSettingsMenu(e) {
+    if (e) e.stopPropagation();
+    const menu = document.getElementById('settingsDropdownMenu');
+    menu.classList.toggle('open');
+  }
+
+  document.addEventListener('click', function(e) {
+    const wrap = document.getElementById('settingsWrap');
+    const menu = document.getElementById('settingsDropdownMenu');
+    if (wrap && menu && !wrap.contains(e.target)) {
+      menu.classList.remove('open');
+    }
+  });
+
+  function openProfileDetailsModal() {
+    document.getElementById('settingsDropdownMenu').classList.remove('open');
+    const user = currentLoggedUser || { name: 'Citizen User', phone: 'Not Linked', pass: '' };
+    document.getElementById('profViewName').innerText = user.name;
+    document.getElementById('profViewPhone').innerText = user.phone;
+    document.getElementById('profViewRole').innerText = isAdminMode ? 'Authority Engineer (Active)' : 'Community Citizen';
+    document.getElementById('profEditName').value = user.name;
+    document.getElementById('profEditPass').value = '';
+    document.getElementById('profileDetailsModal').style.display = 'flex';
+  }
+
+  function closeProfileDetailsModal() {
+    document.getElementById('profileDetailsModal').style.display = 'none';
+  }
+
+  function closeModalById(modalId) {
+    const el = document.getElementById(modalId);
+    if (el) el.style.display = 'none';
+  }
+
+  function openQuickGuideModal() {
+    document.getElementById('settingsDropdownMenu').classList.remove('open');
+    document.getElementById('quickGuideModal').style.display = 'flex';
+  }
+
+  function openBisLegendModal() {
+    document.getElementById('settingsDropdownMenu').classList.remove('open');
+    document.getElementById('bisLegendModal').style.display = 'flex';
+  }
+
+  function openAboutPortalModal() {
+    document.getElementById('settingsDropdownMenu').classList.remove('open');
+    document.getElementById('aboutPortalModal').style.display = 'flex';
+  }
+
+  function saveProfileUpdates(e) {
+    e.preventDefault();
+    if (!currentLoggedUser) {
+      closeProfileDetailsModal();
+      return;
+    }
+    const newName = document.getElementById('profEditName').value.trim();
+    const newPass = document.getElementById('profEditPass').value.trim();
+
+    if (newName) currentLoggedUser.name = newName;
+    if (newPass) currentLoggedUser.pass = newPass;
+
+    // Persist changes to localStorage if stored there
+    try {
+      const saved = JSON.parse(localStorage.getItem('jaldrishti_citizens') || '[]');
+      const idx = saved.findIndex(u => u.phone === currentLoggedUser.phone);
+      if (idx !== -1) {
+        saved[idx] = currentLoggedUser;
+        localStorage.setItem('jaldrishti_citizens', JSON.stringify(saved));
+      }
+    } catch (err) {}
+
+    syncUserHeaderUI();
+    closeProfileDetailsModal();
+    alert('Profile details updated successfully!');
+  }
+
+  function switchUserAccount() {
+    document.getElementById('settingsDropdownMenu').classList.remove('open');
+    renderSwitchUserList();
+    document.getElementById('switchUserModal').style.display = 'flex';
+  }
+
+  function closeSwitchUserModal() {
+    document.getElementById('switchUserModal').style.display = 'none';
+  }
+
+  function renderSwitchUserList() {
+    const container = document.getElementById('switchUserListContainer');
+    const allCitizens = getRegisteredCitizens();
+    container.innerHTML = '';
+
+    allCitizens.forEach(user => {
+      const isCurrent = currentLoggedUser && currentLoggedUser.phone === user.phone;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'switch-user-card' + (isCurrent ? ' active-account' : '');
+      btn.innerHTML = `
+        <div class="switch-user-meta">
+          <strong>👤 ${user.name}</strong>
+          <span>📞 ${user.phone}</span>
+        </div>
+        ${isCurrent
+          ? '<span class="badge badge-safe">✓ Active</span>'
+          : '<span style="font-size:0.78rem; font-weight:700; color:var(--teal);">Switch →</span>'}
+      `;
+      if (!isCurrent) {
+        btn.onclick = () => selectRegisteredUserDirectly(user.phone);
+      }
+      container.appendChild(btn);
+    });
+  }
+
+  function selectRegisteredUserDirectly(phone) {
+    const targetUser = getRegisteredCitizens().find(u => u.phone === phone);
+    if (!targetUser) return;
+    currentLoggedUser = targetUser;
+    syncUserHeaderUI();
+    closeSwitchUserModal();
+  }
+
+  function openAddNewAccountFromSwitch() {
+    closeSwitchUserModal();
+    setAdminState(false, false);
+    selectLoginRole('register');
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  function logoutPortal() {
+    document.getElementById('settingsDropdownMenu').classList.remove('open');
+    currentLoggedUser = null;
+    setAdminState(false, false);
+    selectLoginRole('citizen');
+    document.getElementById('loginScreen').style.display = 'flex';
+  }
+
+  function setAdminState(active, showAlert = true) {
+    isAdminMode = active;
+    const btn = document.getElementById('adminToggleBtn');
+    const txt = document.getElementById('adminBtnText');
+    const colHeader = document.getElementById('adminActionCol');
+
+    const authToolbar = document.getElementById('authorityLogsToolbar');
+    const advBtn = document.getElementById('authorityAdvisoryBtn');
+
+    const resetDemoBtn = document.getElementById('authorityResetDemoBtn');
+    const myTicketsBtn = document.getElementById('myTicketsFilterBtn');
+    if (isAdminMode) {
+      onlyMyReportedTickets = false;
+      if (myTicketsBtn) {
+        myTicketsBtn.classList.remove('active');
+        myTicketsBtn.style.display = "none";
+      }
+      btn.style.background = "#10b981";
+      btn.style.color = "#fff";
+      txt.innerText = "Authority Mode: Active";
+      colHeader.style.display = "table-cell";
+      if (authToolbar) authToolbar.classList.add('active');
+      if (advBtn) advBtn.style.display = "inline-block";
+      if (resetDemoBtn) resetDemoBtn.style.display = "inline-block";
+      if (showAlert) {
+        alert("Authority Engineer Mode Enabled:\nYou can now filter hazards, dispatch field crews, log lab readings, and manage advisories.");
+      }
+    } else {
+      if (myTicketsBtn) myTicketsBtn.style.display = "inline-block";
+      btn.style.background = "#f59e0b";
+      btn.style.color = "#000";
+      txt.innerText = "Authority Mode: Off";
+      colHeader.style.display = "none";
+      if (authToolbar) authToolbar.classList.remove('active');
+      if (advBtn) advBtn.style.display = "none";
+      if (resetDemoBtn) resetDemoBtn.style.display = "none";
+    }
+    renderTable();
+    ensureMapVisibleAndSynced();
+  }
+
+  /* Authority Mode Switch with ID & Password Verification */
+  function toggleAdminMode() {
+    if (isAdminMode) {
+      setAdminState(false, false);
+      return;
+    }
+    document.getElementById('authModalError').style.display = 'none';
+    document.getElementById('authModalId').value = '';
+    document.getElementById('authModalPass').value = '';
+    document.getElementById('authorityAuthModal').style.display = 'flex';
+  }
+
+  function closeAuthorityModal() {
+    document.getElementById('authorityAuthModal').style.display = 'none';
+  }
+
+  function verifyAuthorityCredentials(e) {
+    e.preventDefault();
+    const enteredId = document.getElementById('authModalId').value.trim();
+    const enteredPass = document.getElementById('authModalPass').value.trim();
+
+    if (enteredId === AUTHORITY_CRED.id && enteredPass === AUTHORITY_CRED.pass) {
+      closeAuthorityModal();
+      setAdminState(true, true);
+    } else {
+      document.getElementById('authModalError').style.display = 'block';
+    }
+  }
+
+  function openTicketInTracker(ticketId) {
+    document.getElementById('ticketSearchInput').value = ticketId;
+    const trackerBtn = Array.from(document.querySelectorAll('.nav-btn')).find(b => b.getAttribute('onclick')?.includes("'tracker'"));
+    if (trackerBtn) trackerBtn.click();
+    trackTicket();
+  }
+
+  function copyTicketId(ticketId, event) {
+    if (event) event.stopPropagation();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(ticketId).catch(() => {});
+    }
+    const btn = event?.target;
+    if (btn) {
+      const prev = btn.innerText;
+      btn.innerText = 'Copied';
+      setTimeout(() => { btn.innerText = prev; }, 1200);
+    }
+  }
+
+  function flagTicketCriticalHazard(id) {
+    if (!isAdminMode) return;
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+    item.status = 'Critical';
+    if (item.stage === 'Resolved / Potable') {
+      item.stage = 'Under Field Review';
+    }
+    if (item.upvotes < 1) item.upvotes = 1;
+    item.remark = 'Escalated to Critical Hazard by authority engineer';
+    item.auditStamp = `Hazard flagged by ${AUTHORITY_CRED.id} on ${getTodayStamp()}`;
+    renderTable();
+    updateMetrics();
+    ensureMapVisibleAndSynced();
+    alert(`Ticket ${id} marked as Critical Hazard.`);
+  }
+
+  function getTodayStamp() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  function evaluateBisCompliance(tds, ph) {
+    const phOk = ph >= 6.5 && ph <= 8.5;
+    if (phOk && tds <= 500) {
+      return { level: 'Safe', label: 'Within BIS 10500:2012 Acceptable Limit (pH 6.5–8.5, TDS ≤ 500 ppm)' };
+    }
+    if (tds <= 2000 && (!phOk || tds > 500)) {
+      return { level: 'Moderate', label: 'Borderline / Exceeds Acceptable Limit (Permissible TDS ≤ 2000 ppm)' };
+    }
+    return { level: 'Critical', label: 'Exceeds BIS Permissible Limit (> 2000 ppm TDS or extreme pH)' };
+  }
+
+  function updateLabBisPreview() {
+    const tds = parseInt(document.getElementById('labTdsInput')?.value, 10);
+    const ph = parseFloat(document.getElementById('labPhInput')?.value);
+    const textEl = document.getElementById('labBisPreviewText');
+    if (!textEl) return;
+    if (isNaN(tds) || isNaN(ph)) {
+      textEl.innerText = 'Enter TDS and pH to evaluate.';
+      return;
+    }
+    const res = evaluateBisCompliance(tds, ph);
+    textEl.innerText = `[${res.level}] ${res.label}`;
+  }
+
+  function openAuthorityLabModal(id) {
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+    document.getElementById('labModalTicketId').value = id;
+    document.getElementById('labModalTicketLabel').innerText = `${id} (${item.area})`;
+    document.getElementById('labTdsInput').value = item.tds;
+    document.getElementById('labPhInput').value = item.ph;
+    updateLabBisPreview();
+    document.getElementById('authorityLabModal').style.display = 'flex';
+  }
+
+  function saveAuthorityLabReadings(e) {
+    e.preventDefault();
+    const id = document.getElementById('labModalTicketId').value;
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+
+    const newTds = parseInt(document.getElementById('labTdsInput').value, 10);
+    const newPh = parseFloat(document.getElementById('labPhInput').value);
+    if (isNaN(newTds) || isNaN(newPh)) return;
+
+    const bisEval = evaluateBisCompliance(newTds, newPh);
+    const applyBisStatus = document.getElementById('labApplyBisStatusChk')?.checked;
+    item.tds = newTds;
+    item.ph = newPh;
+    if (applyBisStatus) {
+      item.status = bisEval.level;
+      if (bisEval.level === 'Safe') {
+        item.stage = 'Resolved / Potable';
+        item.upvotes = 0;
+      } else if (item.stage === "Report Logged") {
+        item.stage = "Lab Audit Scheduled";
+      }
+    } else if (item.stage === "Report Logged") {
+      item.stage = "Lab Audit Scheduled";
+    }
+    item.remark = `Lab verified (${newTds} ppm, pH ${newPh}) • ${bisEval.level}`;
+    item.auditStamp = `Lab Check by ${AUTHORITY_CRED.id} on ${getTodayStamp()}`;
+
+    renderTable();
+    updateMetrics();
+    ensureMapVisibleAndSynced();
+    closeModalById('authorityLabModal');
+    alert(`Lab readings saved for ${id}: ${newTds} ppm | pH ${newPh} (${bisEval.level})`);
+  }
+
+  function openAuthorityFollowUpModal(id) {
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+    document.getElementById('followUpModalTicketId').value = id;
+    document.getElementById('followUpModalTicketLabel').innerText = `${id} (${item.area})`;
+    document.getElementById('followUpNoteInput').value = '';
+    document.getElementById('authorityFollowUpModal').style.display = 'flex';
+  }
+
+  function saveAuthorityFollowUp(e) {
+    e.preventDefault();
+    const id = document.getElementById('followUpModalTicketId').value;
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+
+    const note = document.getElementById('followUpNoteInput').value.trim();
+    item.stage = "Lab Audit Scheduled";
+    if (item.status === 'Safe') {
+      item.status = 'Moderate';
+    }
+    item.remark = `Follow-up audit: ${note}`;
+    item.auditStamp = `Re-audit flagged by ${AUTHORITY_CRED.id} on ${getTodayStamp()}`;
+
+    renderTable();
+    renderMarkers('all');
+    updateMetrics();
+    closeModalById('authorityFollowUpModal');
+    alert(`Follow-up lab audit scheduled for ${id}.`);
+  }
+
+  function openAuthorityDispatchModal(id) {
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+    document.getElementById('dispatchModalTicketId').value = id;
+    document.getElementById('dispatchModalTicketLabel').innerText = `${id} (${item.area})`;
+    document.getElementById('dispatchStageSelect').value = item.stage;
+    document.getElementById('dispatchRemarkInput').value = item.remark || '';
+    document.getElementById('authorityDispatchModal').style.display = 'flex';
+  }
+
+  function saveAuthorityDispatch(e) {
+    e.preventDefault();
+    const id = document.getElementById('dispatchModalTicketId').value;
+    const item = dataset.find(d => d.id === id);
+    if (!item) return;
+
+    const nextStage = document.getElementById('dispatchStageSelect').value;
+    const remark = document.getElementById('dispatchRemarkInput').value.trim();
+
+    item.stage = nextStage;
+    if (remark) item.remark = remark;
+    item.auditStamp = `Updated by ${AUTHORITY_CRED.id} on ${getTodayStamp()}`;
+    if (nextStage.includes("Resolved")) {
+      item.status = "Safe";
+      item.upvotes = 0;
+    }
+
+    renderTable();
+    renderMarkers('all');
+    updateMetrics();
+    closeModalById('authorityDispatchModal');
+    alert(`Ticket ${id} updated to [${nextStage}].`);
+  }
+
+  function openAuthorityAdvisoryModal() {
+    const banner = document.getElementById('advisoryBanner');
+    const textEl = banner?.querySelector('.advisory-text');
+    document.getElementById('advisoryStatusSelect').value = (banner && banner.style.display === 'none') ? 'hidden' : 'active';
+    document.getElementById('advisoryMessageInput').value = textEl ? textEl.innerText.trim() : '';
+    document.getElementById('authorityAdvisoryModal').style.display = 'flex';
+  }
+
+  function saveAuthorityAdvisory(e) {
+    e.preventDefault();
+    const banner = document.getElementById('advisoryBanner');
+    const textEl = banner?.querySelector('.advisory-text');
+    const statusVal = document.getElementById('advisoryStatusSelect').value;
+    const msgVal = document.getElementById('advisoryMessageInput').value.trim();
+
+    if (banner && textEl) {
+      if (msgVal) {
+        textEl.innerHTML = `<strong>📢 Municipal Advisory:</strong> ${msgVal}`;
+      }
+      banner.style.display = statusVal === 'hidden' ? 'none' : 'flex';
+    }
+    closeModalById('authorityAdvisoryModal');
+    alert('Emergency advisory banner updated.');
+  }
+
+  function resolveTicketDirectly(id) {
+    const item = dataset.find(d => d.id === id);
+    if (!item || item.status === 'Safe') return;
+    item.stage = "Resolved / Potable";
+    item.status = "Safe";
+    item.upvotes = 0;
+    renderTable();
+    renderMarkers('all');
+    updateMetrics();
+    alert(`Ticket ${id} marked as Resolved / Potable (Safe).`);
+  }
+
+  function advanceTicketStage(id) {
+    const item = dataset.find(d => d.id === id);
+    if (!item || item.status === 'Safe') return;
+
+    const stages = ["Report Logged", "Under Field Review", "Lab Audit Scheduled", "Pipeline Fixed / Treated", "Resolved / Potable"];
+    let curr = stages.indexOf(item.stage);
+    if (curr < stages.length - 1) {
+      item.stage = stages[curr + 1];
+      if (item.stage.includes("Resolved")) {
+        item.status = "Safe";
+        item.upvotes = 0;
+      }
+    }
+    renderTable();
+    renderMarkers('all');
+    updateMetrics();
+    alert(`Ticket ${id} advanced to: [${item.stage}]`);
+  }
+
+  /* Historical Trend Chart using Chart.js */
+  function initAnalyticsChart() {
+    const ctx = document.getElementById('trendChart');
+    if (!ctx) return;
+    
+    if (chartInstance) {
+      chartInstance.destroy();
+    }
+
+    chartInstance = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: ['Oct 2024', 'Nov 2024', 'Dec 2024', 'Jan 2025', 'Feb 2025', 'Mar 2025'],
+        datasets: [
+          {
+            label: 'Kundalahalli Gate (Avg TDS ppm)',
+            data: [340, 390, 480, 520, 610, 580],
+            borderColor: '#f59e0b',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            tension: 0.35,
+            fill: true
+          },
+          {
+            label: 'CMRIT Campus RO (Avg TDS ppm)',
+            data: [115, 120, 110, 125, 118, 110],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.35,
+            fill: true
+          },
+          {
+            label: 'Thubarahalli Runoff (Avg TDS ppm)',
+            data: [1100, 1250, 1380, 1420, 1580, 1520],
+            borderColor: '#ef4444',
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.35,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top' },
+          tooltip: { mode: 'index', intersect: false }
+        },
+        scales: {
+          y: {
+            title: { display: true, text: 'TDS (Total Dissolved Solids in ppm)' },
+            beginAtZero: true
+          }
+        }
+      }
+    });
+  }
+
+  /* Simulated Live IoT Sensor Ingestion */
+  function simulateIotStream() {
+    const iotReport = {
+      id: "IOT-" + Math.floor(1000 + Math.random() * 9000),
+      area: "AECS Layout C-Block Smart Node (ESP32)",
+      lat: 12.9688 + (Math.random() - 0.5) * 0.004,
+      lng: 77.7138 + (Math.random() - 0.5) * 0.004,
+      source: "Municipal Pipeline Sensor",
+      issue: "Telemetry Auto-Feed",
+      photo: null,
+      tds: Math.floor(280 + Math.random() * 550),
+      ph: +(6.5 + Math.random() * 2.2).toFixed(1),
+      status: "Moderate",
+      stage: "Telemetry Streamed",
+      upvotes: 3,
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    if (iotReport.tds > 600 || iotReport.ph > 8.5) {
+      iotReport.status = "Critical";
+    } else if (iotReport.tds < 350) {
+      iotReport.status = "Safe";
+      iotReport.upvotes = 0;
+    }
+
+    dataset.unshift(iotReport);
+    renderMarkers('all');
+    renderTable();
+    updateMetrics();
+
+    alert(`📡 Live IoT Telemetry Received:\nNode: ${iotReport.id}\nLocation: ${iotReport.area}\nTDS: ${iotReport.tds} ppm | pH: ${iotReport.ph}\nClassified as [${iotReport.status}] and added to GIS map.`);
+  }
+
+  window.onload = initApp;
+</script>
+
+</body>
+</html>
